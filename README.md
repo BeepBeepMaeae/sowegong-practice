@@ -2,7 +2,7 @@
 
 `index.html`을 더블클릭해 실행하고 상단 탭에서 과목을 고릅니다. `gongjakbal.html`, `gongjakbal2.html`, `swegong-created.html`을 직접 열어도 됩니다. 인터넷 연결과 설치는 필요 없습니다. 네 탭의 답안과 진도는 서로 다른 브라우저 저장값에 남습니다. 기존 답안은 유지됩니다.
 
-웹에서는 [중간고사 연습장](https://beepbeepmaeae.github.io/sowegong-practice/)을 엽니다. GitHub 저장소는 비공개이고 사이트는 공개입니다. 원본·강의자료 PDF는 사이트에 게시하지 않으며, 웹에서는 근거 페이지 번호만 표시합니다. 로컬 파일로 열면 기존 PDF 링크가 작동합니다.
+웹에서는 [중간고사 연습장](https://beepbeepmaeae.github.io/sowegong-practice/)을 엽니다. GitHub 저장소와 사이트는 모두 공개입니다. 저장소에 포함된 원본 PDF도 공개되지만, Pages 사이트에는 PDF를 따로 게시하지 않습니다. 웹에서는 근거 페이지 번호만 표시합니다. 로컬 파일로 열면 기존 PDF 링크가 작동합니다.
 
 ## 공작발2 예상문제
 
