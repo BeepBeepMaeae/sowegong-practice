@@ -368,10 +368,13 @@
       if (!source) return;
       const item = el('li', 'lecture-page-item');
       item.append(el('span', `lecture-relation ${page.relation}`, page.relation === 'direct' ? '직접 설명' : '관련 개념'));
-      const link = el('a', 'lecture-page-link', `${source.file} · PDF ${page.pdfPage}쪽${page.slidePage == null ? '' : ` · 슬라이드 ${page.slidePage}쪽`}`);
-      link.href = new URL(`../../수업 자료/소프트웨어공학설계/${source.file}#page=${page.pdfPage}`, document.baseURI).href;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
+      const localFile = !document.baseURI || document.baseURI.startsWith('file:');
+      const link = el(localFile ? 'a' : 'span', 'lecture-page-link', `${source.file} · PDF ${page.pdfPage}쪽${page.slidePage == null ? '' : ` · 슬라이드 ${page.slidePage}쪽`}${localFile ? '' : ' (로컬 자료)'}`);
+      if (localFile) {
+        link.href = new URL(`../../수업 자료/소프트웨어공학설계/${source.file}#page=${page.pdfPage}`, document.baseURI).href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      }
       item.append(link);
       item.append(el('span', 'lecture-concept', page.concept));
       list.append(item);

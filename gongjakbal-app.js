@@ -192,10 +192,13 @@
     box.append(details);
     const source = element('p', 'source-line');
     source.append(element('span', '', '근거: 2026 총집편 · '));
-    const link = element('a', 'lecture-page-link', `PDF ${question.page}쪽 열기`);
-    link.href = `../공작발/07_REVIEW(A).pdf#page=${question.page}`;
-    link.target = '_blank';
-    link.rel = 'noopener';
+    const localFile = !document.baseURI || document.baseURI.startsWith('file:');
+    const link = element(localFile ? 'a' : 'span', 'lecture-page-link', `PDF ${question.page}쪽${localFile ? ' 열기' : ' (로컬 자료)'}`);
+    if (localFile) {
+      link.href = `../공작발/07_REVIEW(A).pdf#page=${question.page}`;
+      link.target = '_blank';
+      link.rel = 'noopener';
+    }
     source.append(link);
     box.append(source);
     return box;

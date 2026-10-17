@@ -116,6 +116,7 @@ a{color:inherit}
 .lecture-relation.related{background:#f4eee4;color:#8d6b40}
 .lecture-page-link{color:#245c42;font-weight:700;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:2px}
 .lecture-page-link:hover{color:#143c2a}
+span.lecture-page-link{text-decoration:none}
 .lecture-concept{color:#64736a;overflow-wrap:anywhere}
 .manual-row{display:flex;gap:8px;margin-top:15px;flex-wrap:wrap}
 .manual-row button{font-size:11px;padding:7px 10px;border-radius:6px;border:1px solid #b8cdbb;background:white;color:#385e42;font-weight:700}
