@@ -11,12 +11,13 @@ vm.runInContext(fs.readFileSync('questions-reported.js', 'utf8'), context, { fil
 for (const part of [1, 2]) {
   vm.runInContext(fs.readFileSync(`references-part${part}.js`, 'utf8'), context, { filename: `references-part${part}.js` });
 }
-for (const file of ['lecture-sources.js', 'lecture-map-a.js', 'lecture-map-b.js', 'lecture-map-c.js']) {
+for (const file of ['lecture-sources.js', 'lecture-map-a.js', 'lecture-map-b.js', 'lecture-map-c.js', 'swegong-created-sources.js']) {
   vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
 }
 const questions = [...[1, 2, 3].flatMap((part) => context.globalThis[`QUESTIONS_PART_${part}`] || []), ...(context.globalThis.QUESTIONS_REPORTED || [])];
 const references = { ...context.globalThis.REFERENCES_PART_1, ...context.globalThis.REFERENCES_PART_2 };
 const lectureSources = context.globalThis.LECTURE_SOURCES;
+const currentLectureSources = context.globalThis.SWEGONG_CREATED_SOURCES;
 const lectureMaps = [context.globalThis.LECTURE_MAP_A, context.globalThis.LECTURE_MAP_B, context.globalThis.LECTURE_MAP_C];
 const errors = [];
 const ids = new Set();
@@ -71,7 +72,11 @@ for (const [id, reference] of Object.entries(references)) {
 const lectureFolder = path.resolve('..', '..', '수업 자료', '소프트웨어공학설계');
 for (const [key, source] of Object.entries(lectureSources)) {
   if (!/^0[1-6]$/.test(key) || !Number.isInteger(source.pages) || source.pages < 1 || !source.file.endsWith('.pdf')) errors.push(`${key}: 강의자료 목록 오류`);
-  if (!fs.existsSync(path.join(lectureFolder, source.file))) errors.push(`${key}: 강의자료 PDF 파일 누락`);
+  const current = currentLectureSources[key];
+  if (current && !fs.existsSync(path.join(lectureFolder, current.file))) errors.push(`${key}: 현재 시험 범위 PDF 파일 누락`);
+}
+for (const [key, source] of Object.entries(currentLectureSources)) {
+  if (!lectureSources[key] || !Number.isInteger(source.pages) || source.pages < 1 || !fs.existsSync(path.join(lectureFolder, source.file))) errors.push(`${key}: 현재 시험 범위 자료 오류`);
 }
 const lectureMap = {};
 for (const part of lectureMaps) {
@@ -106,6 +111,9 @@ for (const question of questions) {
 for (const id of Object.keys(lectureMap)) {
   if (!ids.has(id)) errors.push(`${id}: 존재하지 않는 문항의 강의자료 매핑`);
 }
+const activeQuestions = questions.filter((question) => !lectureMap[question.id]?.length || lectureMap[question.id].some((page) =>
+  currentLectureSources[page.lecture] && page.pdfPage <= currentLectureSources[page.lecture].pages));
+if (activeQuestions.length !== 61) errors.push(`현재 시험 범위 문항 수 오류: ${activeQuestions.length}`);
 const reported = Object.fromEntries(questions.filter((question) => reportedIds.includes(question.id)).map((question) => [question.id, question]));
 if (reported['reported-crud']?.answer !== true) errors.push('CRUD 유스케이스 판정 오류');
 for (const [id, answer] of [['reported-uml', 'Unified Modeling Language'], ['reported-fp', 'Function Point'], ['reported-qa', 'Quality Attribute'], ['reported-qm', 'Quality Model']]) {
@@ -121,6 +129,7 @@ for (const id of ['p30-q02', 'p16-q01', 'p26-q01', 'reported-fp']) {
 }
 
 console.log(`문항 ${questions.length}개, 원본 45쪽 검사`);
+console.log(`현재 풀이 ${activeQuestions.length}개, 범위 밖 보관 ${questions.length - activeQuestions.length}개`);
 console.log(`원본 족보 ${questions.filter((question) => question.page !== null).length}개, 수강생 제보 예시 ${questions.filter((question) => question.page === null).length}개`);
 console.log(`강의자료 매핑 ${Object.keys(lectureMap).length}개, 연결 ${Object.values(lectureMap).filter((pages) => pages.length).length}개, 미확인 ${Object.values(lectureMap).filter((pages) => !pages.length).length}개`);
 console.log(`자동채점 ${questions.filter((question) => question.grading !== 'manual').length}개, 원본 누락으로 직접 판정 ${questions.filter((question) => question.grading === 'manual').length}개`);

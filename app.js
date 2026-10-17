@@ -1,35 +1,52 @@
 (() => {
   'use strict';
 
-  const rawQuestions = [
+  const createdQuestions = [
+    ...(globalThis.SWEGONG_CREATED_QUESTIONS_A || []),
+    ...(globalThis.SWEGONG_CREATED_QUESTIONS_B || []),
+    ...(globalThis.SWEGONG_CREATED_QUESTIONS_C || [])
+  ];
+  const isCreated = Boolean(globalThis.SWEGONG_CREATED_QUESTIONS_A);
+  const rawQuestions = isCreated ? createdQuestions : [
     ...(globalThis.QUESTIONS_PART_1 || []),
     ...(globalThis.QUESTIONS_PART_2 || []),
     ...(globalThis.QUESTIONS_PART_3 || []),
     ...(globalThis.QUESTIONS_REPORTED || [])
   ];
   const seenIds = new Set();
-  const questions = rawQuestions.filter((question) => {
+  const allQuestions = rawQuestions.filter((question) => {
     if (!question || seenIds.has(question.id)) return false;
     seenIds.add(question.id);
     return true;
-  }).sort((a, b) => (a.page ?? Infinity) - (b.page ?? Infinity) || a.id.localeCompare(b.id));
+  }).sort((a, b) => isCreated
+    ? a.unit - b.unit || a.pdfPage - b.pdfPage || a.id.localeCompare(b.id)
+    : (a.page ?? Infinity) - (b.page ?? Infinity) || a.id.localeCompare(b.id));
   const references = { ...(globalThis.REFERENCES_PART_1 || {}), ...(globalThis.REFERENCES_PART_2 || {}) };
-  const lectureSources = globalThis.LECTURE_SOURCES || {};
-  const lectureMap = {
+  const lectureSources = globalThis.SWEGONG_CREATED_SOURCES || globalThis.LECTURE_SOURCES || {};
+  const lectureMap = isCreated ? Object.fromEntries(allQuestions.map((question) => [question.id, [{
+    lecture: question.lecture, pdfPage: question.pdfPage, slidePage: question.slidePage,
+    relation: 'direct', concept: question.topic
+  }]])) : {
     ...(globalThis.LECTURE_MAP_A || {}),
     ...(globalThis.LECTURE_MAP_B || {}),
     ...(globalThis.LECTURE_MAP_C || {})
   };
+  // Preserve unmatched archive questions; hide only items whose mapped pages were removed.
+  const questions = isCreated ? allQuestions : allQuestions.filter((question) => {
+    const pages = lectureMap[question.id] || [];
+    return !pages.length || pages.some((page) =>
+      lectureSources[page.lecture] && page.pdfPage <= lectureSources[page.lecture].pages);
+  });
 
-  const storageKey = 'swegong-practice-v1';
-  const retryStorageKey = 'swegong-practice-retry-v1';
-  const orderStorageKey = 'swegong-practice-order-v1';
+  const storageKey = isCreated ? 'swegong-created-practice-v1' : 'swegong-practice-v1';
+  const retryStorageKey = isCreated ? 'swegong-created-practice-retry-v1' : 'swegong-practice-retry-v1';
+  const orderStorageKey = isCreated ? 'swegong-created-practice-order-v1' : 'swegong-practice-order-v1';
   const migrationKey = 'swegong-practice-choice-migration-v1';
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch { saved = {}; }
   let migrationDone = false;
   try { migrationDone = localStorage.getItem(migrationKey) === 'done'; } catch { /* Storage may be unavailable. */ }
-  if (!migrationDone) {
+  if (!isCreated && !migrationDone) {
     delete saved['p42-q06'];
     try {
       localStorage.setItem(storageKey, JSON.stringify(saved));
@@ -47,9 +64,12 @@
   try {
     const stored = JSON.parse(localStorage.getItem(orderStorageKey) || 'null');
     if (stored === 'content') orderMode = 'content';
-    else if (Array.isArray(stored) && stored.length >= 86 && stored.length <= questions.length && new Set(stored).size === stored.length && stored.every((id) => validIds.has(id))) {
-      shuffledIds = [...stored, ...questions.map((question) => question.id).filter((id) => !stored.includes(id))];
-      orderMode = 'shuffle';
+    else if (Array.isArray(stored) && new Set(stored).size === stored.length) {
+      const retained = stored.filter((id) => validIds.has(id));
+      if (retained.length) {
+        shuffledIds = [...retained, ...questions.map((question) => question.id).filter((id) => !retained.includes(id))];
+        orderMode = 'shuffle';
+      }
     }
   } catch { /* Original order remains available when storage is unavailable. */ }
   const retryIds = Array.isArray(retrySaved.ids) ? retrySaved.ids.filter((id) => validIds.has(id)) : [];
@@ -179,7 +199,7 @@
       if (!state.retryActive && state.mode === 'wrong' && record?.correct !== false && !pinned) return false;
       if (state.mode === 'unanswered' && record && !pinned) return false;
       if (state.topic && question.topic !== state.topic) return false;
-      if (search && !normalize([question.promptEn, question.prompt, question.topic, ...(question.optionsEn || []), ...(question.options || [])].join(' ')).includes(search)) return false;
+      if (search && !normalize([question.promptEn, question.prompt, question.topic, ...(question.optionsEn || []), ...(question.optionsKo || []), ...(question.options || [])].join(' ')).includes(search)) return false;
       return true;
     });
   }
@@ -280,10 +300,12 @@
       });
       actions.append(retry);
     }
-    const sourceButton = el('button', 'outline-button', question.sourceImage ? '제보 사진 보기 ↗' : '원본 페이지 보기 ↗');
-    sourceButton.type = 'button'; sourceButton.addEventListener('click', () => openSource(question));
-    actions.append(sourceButton);
-    if (question.reportImage) {
+    if (!isCreated) {
+      const sourceButton = el('button', 'outline-button', question.sourceImage ? '제보 사진 보기 ↗' : '원본 페이지 보기 ↗');
+      sourceButton.type = 'button'; sourceButton.addEventListener('click', () => openSource(question));
+      actions.append(sourceButton);
+    }
+    if (!isCreated && question.reportImage) {
       const reportButton = el('button', 'outline-button', '추가 제보 사진 보기 ↗');
       reportButton.type = 'button'; reportButton.addEventListener('click', () => openSource(question, false, true));
       actions.append(reportButton);
@@ -389,13 +411,14 @@
     if (question.grading === 'manual') meta.append(el('span', 'meta-chip type', '원본 부족'));
     if (question.partialOptions) meta.append(el('span', 'meta-chip type', '보기 일부 누락'));
     if (question.provisional) meta.append(el('span', 'meta-chip type', '정답 해석 미확인'));
-    meta.append(el('span', 'meta-page', question.sourceImage ? '수강생 제보 사진' : `원본 ${question.page}쪽`));
+    meta.append(el('span', 'meta-page', isCreated ? `${question.unit}장 · 강의자료 PDF ${question.pdfPage}쪽` : question.sourceImage ? '수강생 제보 사진' : `원본 ${question.page}쪽`));
     const title = el('h3', 'question-title', question.promptEn || question.prompt);
     card.append(meta, title);
     if (question.promptEn && normalize(question.promptEn) !== normalize(question.prompt)) {
       card.append(el('p', 'question-translation', question.prompt));
     }
-    if (question.englishTranslated) card.append(el('span', 'translation-note', '일부 영어 문장은 원본에 없어 번역했습니다.'));
+    if (isCreated) card.append(el('span', 'translation-note', '영어 문제·보기는 강의자료를 바탕으로 새로 작성했습니다.'));
+    else if (question.englishTranslated) card.append(el('span', 'translation-note', '일부 영어 문장은 원본에 없어 번역했습니다.'));
     if (question.image) {
       const figure = el('figure', 'diagram-figure');
       const previewButton = el('button', 'diagram-button');

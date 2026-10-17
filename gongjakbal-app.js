@@ -1,15 +1,18 @@
 (() => {
   'use strict';
 
+  const isSecond = Boolean(globalThis.GONGJAKBAL2_QUESTIONS_A);
+  const parts = isSecond ? 'GONGJAKBAL2_QUESTIONS_' : 'GONGJAKBAL_QUESTIONS_';
   const questions = [
-    ...(globalThis.GONGJAKBAL_QUESTIONS_A || []),
-    ...(globalThis.GONGJAKBAL_QUESTIONS_B || []),
-    ...(globalThis.GONGJAKBAL_QUESTIONS_C || [])
+    ...(globalThis[`${parts}A`] || []),
+    ...(globalThis[`${parts}B`] || []),
+    ...(globalThis[`${parts}C`] || [])
   ].sort((a, b) => a.unit - b.unit || a.id.localeCompare(b.id));
   const byId = new Map(questions.map((question) => [question.id, question]));
-  const storageKey = 'gongjakbal-practice-v1';
-  const retryKey = 'gongjakbal-practice-retry-v1';
-  const orderKey = 'gongjakbal-practice-order-v1';
+  const keyPrefix = isSecond ? 'gongjakbal2' : 'gongjakbal';
+  const storageKey = `${keyPrefix}-practice-v1`;
+  const retryKey = `${keyPrefix}-practice-retry-v1`;
+  const orderKey = `${keyPrefix}-practice-order-v1`;
   const $ = (id) => document.getElementById(id);
   const element = (tag, className, content) => {
     const node = document.createElement(tag);
@@ -223,7 +226,7 @@
     const record = displayRecord(question);
     const meta = element('div', 'question-meta');
     meta.append(element('span', 'meta-chip', `${question.unit}단원`));
-    meta.append(element('span', 'meta-chip type', '총집편 기반 예상문제'));
+    meta.append(element('span', 'meta-chip type', question.reportedExample ? '수강생 제보 기반 재구성' : '총집편 기반 예상문제'));
     meta.append(element('span', 'meta-chip', question.topic));
     card.append(meta);
     card.append(element('h3', 'question-title', question.prompt));

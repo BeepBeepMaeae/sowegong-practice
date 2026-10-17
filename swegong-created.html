@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4ee">
+  <meta name="description" content="소웨공 강의자료 기반 창작 문제 60개를 푸는 오프라인 학습장">
+  <title>소웨공 창작 문제 · 연습장</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="site-shell">
+    <header class="topbar">
+      <a class="brand" href="swegong-created.html" aria-label="소웨공 창작 문제 연습장 처음으로">
+        <span class="brand-mark">SW</span>
+        <span class="brand-copy"><strong>소웨공 창작 문제</strong><small>2026 MIDTERM STUDY</small></span>
+      </a>
+      <nav class="subject-nav" aria-label="과목 선택">
+        <a href="index.html">소웨공</a>
+        <a href="gongjakbal.html">공작발</a>
+        <a href="gongjakbal2.html">공작발2</a>
+        <a class="is-active" aria-current="page" href="swegong-created.html">소웨공 창작 문제</a>
+      </nav>
+      <span class="offline-pill"><span class="offline-dot"></span> 오프라인 학습</span>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <span class="eyebrow">SOFTWARE ENGINEERING · ORIGINAL PRACTICE</span>
+          <h1 id="hero-title">족보 밖 개념도,<br><em>직접 풀며</em> 익히기.</h1>
+          <p>시험 범위로 남은 강의자료 1~5장을 바탕으로 만든 창작 문제 60개입니다. 실제 기출문제가 아닙니다.</p>
+          <div class="hero-actions">
+            <button class="primary-button" id="start-button" type="button">이어서 풀기 <span aria-hidden="true">↗</span></button>
+            <a class="quiet-link" href="#practice">문제 둘러보기 <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+        <div class="hero-card" aria-label="학습 진도">
+          <div class="hero-card-top"><span>MY PROGRESS</span><span>03 / MIDTERM</span></div>
+          <div class="progress-orbit"><span id="hero-percent">0%</span><small>학습 완료</small></div>
+          <div class="hero-card-bottom"><span id="hero-done">0문제 풀이</span><span id="hero-total">전체 0문제</span></div>
+        </div>
+      </section>
+
+      <section class="workspace" id="practice" aria-labelledby="practice-title">
+        <div class="section-heading">
+          <div><span class="eyebrow">PRACTICE DESK</span><h2 id="practice-title">문제 풀기</h2></div>
+          <p>영어 문항·보기는 강의 내용을 바탕으로 새로 작성했습니다. 근거 PDF는 답을 제출한 뒤 열 수 있습니다.</p>
+        </div>
+
+        <div class="practice-layout">
+          <aside class="sidebar" aria-label="문제 탐색">
+            <div class="sidebar-block">
+              <span class="control-label">학습 모드</span>
+              <div class="segmented" role="group" aria-label="학습 모드">
+                <button type="button" class="mode-button is-active" data-mode="all">전체</button>
+                <button type="button" class="mode-button" data-mode="wrong">오답</button>
+                <button type="button" class="mode-button" data-mode="unanswered">미풀이</button>
+              </div>
+              <button id="retry-all-button" class="retry-wrong-button retry-all-button" type="button" hidden>모든 문제 다시 풀기</button>
+              <button id="retry-wrong-button" class="retry-wrong-button" type="button" hidden>오답만 다시 풀기</button>
+            </div>
+            <div class="sidebar-block">
+              <span class="control-label">문제 순서</span>
+              <div class="order-actions">
+                <button id="reset-order-button" type="button">원래 순서</button>
+                <button id="content-order-button" type="button">내용 순서</button>
+                <button id="shuffle-button" type="button">문제 섞기</button>
+              </div>
+            </div>
+            <div class="sidebar-block filter-block">
+              <label class="control-label" for="topic-filter">주제</label>
+              <select id="topic-filter"><option value="">모든 주제</option></select>
+            </div>
+            <div class="sidebar-block filter-block">
+              <label class="control-label" for="search-input">문제 검색</label>
+              <input id="search-input" type="search" placeholder="개념이나 문장 검색" autocomplete="off">
+            </div>
+            <div class="sidebar-meta"><span id="filter-count">0문제</span><span id="answered-count">0개 풀이</span></div>
+            <nav class="question-list" id="question-list" aria-label="문제 목록"></nav>
+          </aside>
+
+          <div class="study-column">
+            <div class="study-topline"><span id="position-label">문제 0 / 0</span><span id="session-progress">정답 0 · 오답 0</span></div>
+            <div class="thin-progress"><span id="progress-fill"></span></div>
+            <article class="question-card" id="question-card" aria-live="polite"></article>
+            <div class="study-footer">
+              <button id="prev-button" type="button" class="secondary-button" aria-keyshortcuts="ArrowLeft" title="왼쪽 방향키">← 이전 문제</button>
+              <button id="next-button" type="button" class="secondary-button" aria-keyshortcuts="ArrowRight" title="오른쪽 방향키">다음 문제 →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="note-section" aria-label="학습 안내">
+        <div><span class="eyebrow">STUDY NOTE</span><h2>틀려도 괜찮습니다.<br>다시 풀면 됩니다.</h2></div>
+        <p>숫자 1~4로 객관식과 T/F를 고르고 Enter로 제출합니다. 빈칸 답이 맞는데 오답으로 처리됐다면 판정을 직접 고치세요.</p>
+      </section>
+    </main>
+
+    <footer class="footer"><span>소웨공 강의자료 기반 창작 문제</span><span>저장 위치: 이 브라우저 · 인터넷 연결 불필요</span></footer>
+  </div>
+
+  <dialog id="source-dialog" class="source-dialog" aria-label="족보 원본 페이지">
+    <div class="dialog-head"><strong id="dialog-title">원본 페이지</strong><button id="close-dialog" type="button" aria-label="닫기">✕</button></div>
+    <img id="source-image" alt="족보 원본 페이지">
+  </dialog>
+
+  <script src="swegong-created-questions-a.js"></script>
+  <script src="swegong-created-questions-b.js"></script>
+  <script src="swegong-created-questions-c.js"></script>
+  <script src="swegong-created-sources.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
