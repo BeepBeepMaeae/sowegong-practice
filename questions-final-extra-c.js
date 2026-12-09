@@ -1,0 +1,87 @@
+// New final-exam practice based on lectures 16–18. English stems are authored for this site.
+const finalExtraCBase = (id, lecture, pdfPage, slidePage, topic, type, promptEn, prompt, answer, explanation) => ({
+  id, page: null, unit: Number(lecture.slice(1)), lecture, pdfPage, slidePage,
+  topic, type, promptEn, prompt, answer, explanation,
+  englishAuthored: true, source: '강의자료 기반 창작 문제'
+});
+
+const finalExtraCChoice = (id, lecture, pdfPage, slidePage, topic, promptEn, prompt, optionsEn, optionsKo, answer, explanation) => ({
+  ...finalExtraCBase(id, lecture, pdfPage, slidePage, topic, 'choice', promptEn, prompt, answer, explanation),
+  optionsEn, optionsKo, options: optionsKo
+});
+
+globalThis.QUESTIONS_FINAL_EXTRA_C = [
+  finalExtraCChoice('final-extra-c-01', 'F16', 29, 29, '경계값 분석',
+    'A valid input range is 100 <= x < 300. Which set samples both sides of each limit using three-value boundary analysis?',
+    '유효 입력 범위가 100 <= x < 300이다. 각 경계의 양쪽을 모두 보는 3값 경계값 분석의 입력 집합은?',
+    ['99, 100, 101, 299, 300, 301', '100, 101, 299, 300', '99, 100, 300, 301', '100, 200, 299, 300'],
+    ['99, 100, 101, 299, 300, 301', '100, 101, 299, 300', '99, 100, 300, 301', '100, 200, 299, 300'], 0,
+    '16-블랙박스테스트.pdf PDF 29쪽(슬라이드 29쪽)은 3값 경계값 분석에서 경계값과 경계 양쪽의 한 단계 떨어진 값을 고른다고 설명한다. 100 주변의 99·100·101, 300 주변의 299·300·301이 필요하다.'),
+  finalExtraCChoice('final-extra-c-02', 'F16', 62, 71, '무효 동등 클래스 테스트',
+    'A payroll test has an invalid employee ID and invalid work hours. Under the lecture’s single-fault assumption, how should negative cases be selected?',
+    '급여 계산 테스트에서 사번과 근로시간이 모두 무효일 수 있다. 강의자료의 단일 결함 가정에 따른 음성 테스트케이스 선정 방법은?',
+    ['Combine all invalid classes in one case to minimize the suite', 'Use one previously uncovered invalid class per case and keep other inputs valid', 'Test only the invalid class of the first parameter', 'Pair each invalid ID class with every invalid hours class'],
+    ['무효 클래스를 모두 한 케이스에 모아 최소화', '한 케이스에 아직 다루지 않은 무효 클래스 하나만 두고 다른 입력은 유효하게 유지', '첫 번째 인자의 무효 클래스만 검사', '각 무효 사번 클래스를 모든 무효 근로시간 클래스와 조합'], 1,
+    '16-블랙박스테스트.pdf PDF 62쪽(슬라이드 71쪽)은 음성 테스트케이스마다 아직 다루지 않은 무효 동등 클래스 하나만 포함하는 단일 결함 가정을 제시한다. 여러 무효 입력을 동시에 넣으면 실패 원인을 구분하기 어렵다.'),
+  finalExtraCChoice('final-extra-c-03', 'F16', 49, 49, 'Base Choice 테스트 수',
+    'Three parameters have 3, 4, and 2 choices. Starting from one base case and varying each remaining value once, how many Base Choice test cases are needed?',
+    '세 인자의 선택지 수가 각각 3, 4, 2개다. 기준 케이스 하나에서 나머지 값을 하나씩 바꾸는 Base Choice의 테스트케이스 수는?',
+    ['4', '6', '7', '24'], ['4개', '6개', '7개', '24개'], 2,
+    '16-블랙박스테스트.pdf PDF 49쪽(슬라이드 49쪽)의 Base Choice 공식은 1 + Σ(Nᵢ − 1)이다. 1 + (3−1) + (4−1) + (2−1) = 7개다. 4는 Each Choice의 최소 수, 24는 전체 조합 수다.'),
+  {
+    ...finalExtraCBase('final-extra-c-04', 'F16', 25, 25, '출력 기반 동등 클래스 분할', 'blank',
+      'Instead of grouping a zoom UI by the magnification entered, a tester groups cases by the resulting display. Fill in the approach: ___ partitioning.',
+      '확대/축소 UI에서 입력한 배율 대신 화면에 나타나는 결과를 기준으로 경우를 묶는다. 이 분할 방식은?',
+      'output-based',
+      '16-블랙박스테스트.pdf PDF 24쪽은 배율 입력에 따른 Input-based Partitioning을, PDF 25쪽(슬라이드 25쪽)은 화면 출력의 동등 클래스를 나누는 Output-based Partitioning을 대비한다.'),
+    aliases: ['output based', 'output-based partitioning', '출력 기반', '출력 기반 분할', '출력기반 분할']
+  },
+  finalExtraCChoice('final-extra-c-05', 'F17', 24, 24, '조건 커버리지와 분기 커버리지',
+    'Every atomic condition has evaluated both true and false, yet one outcome of a compound decision was never taken. Which assessment is correct?',
+    '모든 원자 조건이 참과 거짓을 한 번씩 냈지만, 복합 결정의 한 결과는 실행되지 않았다. 올바른 평가는?',
+    ['Condition coverage is complete, but branch coverage need not be complete', 'Branch coverage is complete because every condition changed value', 'Both coverages are complete by definition', 'Condition coverage is incomplete because one decision outcome is missing'],
+    ['조건 커버리지는 충족되지만 분기 커버리지는 충족되지 않을 수 있다', '각 조건이 변했으므로 분기 커버리지도 충족된다', '정의상 두 커버리지 모두 충족된다', '결정 결과가 하나 빠졌으므로 조건 커버리지가 미충족이다'], 0,
+    '17-화이트박스테스트.pdf PDF 24쪽(슬라이드 24쪽)은 조건 커버리지 8/8이어도 분기 커버리지는 3/4인 반례를 제시한다. 조건별 참·거짓 수행만으로 각 복합 결정의 참·거짓 분기를 보장하지 않는다.'),
+  finalExtraCChoice('final-extra-c-06', 'F17', 26, 26, '조건/결정 커버리지 계산',
+    'A test suite covers both outcomes of all four atomic conditions (8 of 8), but only three of four decision outcomes. What is its condition/decision coverage?',
+    '네 원자 조건의 참·거짓 8개는 모두 수행하고 결정 결과 네 개 중 세 개를 수행했다. 조건/결정 커버리지는?',
+    ['75% (3/4)', '100% (8/8)', '91.7% (11/12)', '87.5% (7/8)'],
+    ['75% (3/4)', '100% (8/8)', '약 91.7% (11/12)', '87.5% (7/8)'], 2,
+    '17-화이트박스테스트.pdf PDF 26쪽(슬라이드 26쪽)은 조건 결과와 결정 결과를 합쳐 조건/결정 커버리지를 계산한다. 수행 8+3=11개, 전체 8+4=12개이므로 11/12, 약 91.7%다.'),
+  finalExtraCBase('final-extra-c-07', 'F17', 30, 30, '다중 조건 커버리지의 포함 관계', 'boolean',
+    'For a decision, exercising every combination of its atomic condition values also satisfies condition/decision coverage.',
+    '한 결정의 원자 조건 값 조합을 모두 실행하면 조건/결정 커버리지도 충족한다.',
+    true,
+    '17-화이트박스테스트.pdf PDF 30쪽(슬라이드 30쪽)은 다중 조건(복합 조건) 커버리지가 조건/결정 커버리지를 만족한다고 명시한다. 모든 조합에는 각 조건의 참·거짓과 결정의 참·거짓 결과가 포함된다.'),
+  {
+    ...finalExtraCBase('final-extra-c-08', 'F17', 8, 8, '조건과 결정의 구분', 'blank',
+      'In the decision `(A > 1 && B == 0)`, each atomic Boolean expression such as `B == 0` is a ___.',
+      '결정식 `(A > 1 && B == 0)`에서 `B == 0` 같은 개별 불리언 식은 무엇인가?',
+      'condition',
+      '17-화이트박스테스트.pdf PDF 8쪽(슬라이드 8쪽)은 `(A > 1 && B == 0)`을 결정으로, 이를 이루는 `A > 1`과 `B == 0`을 각각 조건으로 표시한다.'),
+    aliases: ['atomic condition', '조건', '원자 조건', '원자조건']
+  },
+  finalExtraCChoice('final-extra-c-09', 'F18', 8, 9, 'MISRA 지침과 규칙',
+    'Reviewing compliance requires design documents in addition to source code. Which MISRA guideline type is this?',
+    '소스 코드만으로 준수 여부를 검사할 수 없고 설계 문서 같은 추가 정보가 필요하다. 해당 MISRA 가이드라인 유형은?',
+    ['Rule, because source code alone is sufficient', 'Directive, because additional information is required', 'Advisory, because compliance cannot be checked', 'Mandatory, because design documents must always exist'],
+    ['소스 코드만으로 확인 가능한 Rule', '추가 정보가 필요한 Directive', '검사가 불가능하므로 Advisory', '설계 문서가 항상 필요하므로 Mandatory'], 1,
+    '18-코딩표준.pdf PDF 8쪽(슬라이드 9쪽)은 Directive가 설계 문서 같은 추가 정보 없이 준수 여부를 검사할 수 없는 지침이고, Rule은 추가 정보 없이 검사 가능하다고 구분한다. Mandatory/Advisory는 별도의 준수 강도 분류다.'),
+  finalExtraCChoice('final-extra-c-10', 'F18', 9, 10, 'MISRA Required 이탈 절차',
+    'A team must depart from a MISRA guideline categorized as Required. What does the lecture require for that non-compliance?',
+    '팀이 Required로 분류된 MISRA 가이드라인을 따르지 않아야 한다. 강의자료에 따른 이탈 절차는?',
+    ['No record is needed because Required is only a recommendation', 'No deviation is permitted under any circumstance', 'Replace the guideline with an Advisory one', 'Support the non-compliance with a formal deviation'],
+    ['Required는 권고일 뿐이므로 기록 불필요', '어떤 경우에도 이탈 불가', 'Advisory 가이드라인으로 대체', '공식 이탈 절차로 미준수를 뒷받침'], 3,
+    '18-코딩표준.pdf PDF 9쪽(슬라이드 10쪽)은 Mandatory는 이탈 불가, Required는 formal deviation이 있어야 미준수가 허용되며, Advisory는 공식 이탈이 필요 없는 권고라고 구분한다.'),
+  finalExtraCChoice('final-extra-c-11', 'F18', 49, 50, '서로 다른 배열의 포인터 뺄셈',
+    'Two pointers refer to elements of different arrays. Which operation violates the cited MISRA pointer rule even if both elements have the same numeric index?',
+    '두 포인터가 서로 다른 배열의 같은 인덱스 요소를 가리킨다. 인덱스가 같아도 해당 MISRA 포인터 규칙에 어긋나는 연산은?',
+    ['Subtracting the two pointers to obtain their distance', 'Subtracting a pointer from its own array start', 'Reading each pointed-to element separately', 'Assigning each pointer to a variable of the same pointer type'],
+    ['두 포인터를 빼서 거리 계산', '포인터에서 같은 배열의 시작 포인터 빼기', '각 포인터가 가리키는 요소를 별도로 읽기', '각 포인터를 같은 포인터형 변수에 대입'], 0,
+    '18-코딩표준.pdf PDF 49쪽(슬라이드 50쪽)은 포인터 뺄셈을 같은 배열의 요소(또는 그 끝 바로 다음)를 가리키는 포인터 사이에서만 허용한다. 서로 다른 배열의 포인터 뺄셈은 같은 인덱스라도 정의되지 않은 동작이다.'),
+  finalExtraCBase('final-extra-c-12', 'F18', 34, 35, 'sizeof 피연산자의 부작용', 'boolean',
+    'It is safe under the cited mandatory rule to write `sizeof(j++)` because the increment is guaranteed to run exactly once.',
+    '증가 연산이 정확히 한 번 실행되므로 `sizeof(j++)`는 강의자료의 Mandatory 규칙상 안전하다.',
+    false,
+    '18-코딩표준.pdf PDF 34쪽(슬라이드 35쪽)은 sizeof 피연산자에 잠재적 부작용이 있는 식을 넣지 말라는 Mandatory 규칙을 제시한다. C90에서는 피연산자를 런타임에 평가하지 않고 C99에서도 일반적으로 평가하지 않으므로 증가가 한 번 실행된다고 보장할 수 없다.')
+];

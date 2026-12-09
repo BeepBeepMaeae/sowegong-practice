@@ -131,9 +131,11 @@ globalThis.QUESTIONS_PART_1 = [
     id: 'p08-q01', page: 8, topic: '아키텍처', type: 'blank',
     promptEn: 'In the following class diagram, What is the Afferent coupling of package P3?',
     prompt: '그림의 클래스 다이어그램에서 패키지 P3의 Afferent coupling(Ca)은 얼마인가?',
-    answer: '원본 그림 누락으로 확인 불가', grading: 'manual',
-    explanation: '원본 그림 아래쪽이 잘려 P3 내부 클래스를 참조하는 외부 클래스 수를 확정할 수 없다. 보이는 범위에도 P1·P2·P4에서 향하는 연결이 있으므로 2라는 판정은 잘못됐다. 답을 적은 뒤 원본을 보고 직접 판정해야 한다.',
-    source: '원본 그림 일부 누락', image: 'assets/diagrams/page-08-question.jpg'
+    answer: '6', aliases: ['6개', 'six'],
+    explanation: '2023 기말 족보 PDF 12쪽에는 클래스 다이어그램 전체와 정답 6이 있다. P3의 구심 결합도(Ca)는 P3 내부 클래스를 참조하는 외부 클래스의 수를 세며, 제공된 06-아키텍처 구조 설계.pdf PDF 47쪽(슬라이드 54쪽)의 정의와 일치한다. 풀이용 도표에서는 원본의 정답 표시를 제거했다.',
+    source: '2023 기말 족보 PDF 12쪽·06-아키텍처 구조 설계.pdf PDF 47쪽',
+    sourcePdf: '자료/소웨공/족보 사진/기말 23 족보.pdf', sourcePage: 12,
+    image: 'assets/diagrams/page-08-question-full.png'
   },
   {
     id: 'p09-q01', page: 9, topic: '테스트', type: 'choice',

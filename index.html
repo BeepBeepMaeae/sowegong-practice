@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f4ee">
   <meta name="description" content="소프트웨어공학 족보를 직접 풀고 복습하는 학습장">
-  <title>소웨공 중간 · 족보 연습장</title>
+  <title>소웨공 · 족보 연습장</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -14,12 +15,11 @@
     <header class="topbar">
       <a class="brand" href="index.html" aria-label="소웨공 족보 연습장 처음으로">
         <span class="brand-mark">SW</span>
-        <span class="brand-copy"><strong>소웨공 족보 연습장</strong><small>2026 MIDTERM STUDY</small></span>
+        <span class="brand-copy"><strong>소웨공 족보 연습장</strong><small>2026 EXAM STUDY</small></span>
       </a>
       <nav class="subject-nav" aria-label="과목 선택">
         <a class="is-active" aria-current="page" href="index.html">소웨공</a>
         <a href="gongjakbal.html">공작발</a>
-        <a href="gongjakbal2.html">공작발2</a>
         <a href="swegong-created.html">소웨공 창작 문제</a>
       </nav>
       <span class="offline-pill"><span class="offline-dot"></span> 설치 없이 학습</span>
@@ -30,14 +30,14 @@
         <div class="hero-copy">
           <span class="eyebrow">SOFTWARE ENGINEERING · PRACTICE ARCHIVE</span>
           <h1 id="hero-title">한 문제씩 풀고,<br><em>확실하게</em> 기억하기.</h1>
-          <p>시험 범위 강의자료에 연결되는 문제와 기존 미분류 문제, 총 61개를 풉니다. 답을 입력하면 채점하고, 전체 또는 오답만 다시 풀 수 있습니다.</p>
+          <p>기말은 5장부터의 강의자료와 수강생 제보를 바탕으로 풉니다. 중간 문제와 기존 답안도 범위 선택에서 다시 볼 수 있습니다.</p>
           <div class="hero-actions">
             <button class="primary-button" id="start-button" type="button">이어서 풀기 <span aria-hidden="true">↗</span></button>
             <a class="quiet-link" href="#practice">문제 둘러보기 <span aria-hidden="true">↓</span></a>
           </div>
         </div>
         <div class="hero-card" aria-label="학습 진도">
-          <div class="hero-card-top"><span>MY PROGRESS</span><span>01 / MIDTERM</span></div>
+          <div class="hero-card-top"><span>MY PROGRESS</span><span>01 / EXAMS</span></div>
           <div class="progress-orbit"><span id="hero-percent">0%</span><small>학습 완료</small></div>
           <div class="hero-card-bottom"><span id="hero-done">0문제 풀이</span><span id="hero-total">전체 0문제</span></div>
         </div>
@@ -46,11 +46,20 @@
       <section class="workspace" id="practice" aria-labelledby="practice-title">
         <div class="section-heading">
           <div><span class="eyebrow">PRACTICE DESK</span><h2 id="practice-title">문제 풀기</h2></div>
-          <p>문제 도표에는 정답 표시가 없습니다. 원본 전체 페이지에는 정답이 보일 수 있습니다. 제보 사진은 시험지 원본이 아닙니다.</p>
+          <p>풀이용 도표에는 정답 표시가 없습니다. 족보 PDF 원본에는 답안이나 학생의 선택이 보일 수 있습니다. 수강생 제보 사진은 시험지 원본이 아닙니다.</p>
         </div>
 
         <div class="practice-layout">
           <aside class="sidebar" aria-label="문제 탐색">
+            <div class="sidebar-block filter-block">
+              <label class="control-label" for="exam-scope">시험 범위</label>
+              <select id="exam-scope">
+                <option value="final">기말 범위</option>
+                <option value="final23">2023 기말 족보 (1–68번)</option>
+                <option value="mid">중간 범위</option>
+                <option value="all">중간+기말</option>
+              </select>
+            </div>
             <div class="sidebar-block">
               <span class="control-label">학습 모드</span>
               <div class="segmented" role="group" aria-label="학습 모드">
@@ -85,10 +94,11 @@
             <div class="study-topline"><span id="position-label">문제 0 / 0</span><span id="session-progress">정답 0 · 오답 0</span></div>
             <div class="thin-progress"><span id="progress-fill"></span></div>
             <article class="question-card" id="question-card" aria-live="polite"></article>
-            <div class="study-footer">
-              <button id="prev-button" type="button" class="secondary-button" aria-keyshortcuts="ArrowLeft" title="왼쪽 방향키">← 이전 문제</button>
-              <button id="next-button" type="button" class="secondary-button" aria-keyshortcuts="ArrowRight" title="오른쪽 방향키">다음 문제 →</button>
+            <div class="study-footer" id="study-footer">
+              <button id="prev-button" type="button" class="secondary-button" aria-keyshortcuts="ArrowLeft A" title="왼쪽 방향키 또는 A">← 이전 문제</button>
+              <button id="next-button" type="button" class="secondary-button" aria-keyshortcuts="ArrowRight D" title="오른쪽 방향키 또는 D">다음 문제 →</button>
             </div>
+            <div id="question-result" class="question-result" aria-live="polite"></div>
           </div>
         </div>
       </section>
@@ -111,6 +121,14 @@
   <script src="questions-part2.js"></script>
   <script src="questions-part3.js"></script>
   <script src="questions-reported.js"></script>
+  <script src="questions-final-reported.js"></script>
+  <script src="questions-final-new-23.js"></script>
+  <script src="questions-final-23-add-a.js"></script>
+  <script src="questions-final-23-add-b.js"></script>
+  <script src="questions-final-23-add-c.js"></script>
+  <script src="questions-final-new-24.js"></script>
+  <script src="questions-final-new-24b.js"></script>
+  <script src="questions-final-unmapped.js"></script>
   <script src="references-part1.js"></script>
   <script src="references-part2.js"></script>
   <script src="lecture-sources.js"></script>
@@ -118,6 +136,9 @@
   <script src="lecture-map-b.js"></script>
   <script src="lecture-map-c.js"></script>
   <script src="swegong-created-sources.js"></script>
+  <script src="swegong-final-sources.js"></script>
+  <script src="swegong-final-map.js"></script>
+  <script src="swegong-duplicate-groups.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

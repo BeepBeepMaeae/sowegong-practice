@@ -2,16 +2,30 @@
   'use strict';
 
   const createdQuestions = [
-    ...(globalThis.SWEGONG_CREATED_QUESTIONS_A || []),
-    ...(globalThis.SWEGONG_CREATED_QUESTIONS_B || []),
-    ...(globalThis.SWEGONG_CREATED_QUESTIONS_C || [])
+    ...(globalThis.SWEGONG_CREATED_QUESTIONS_C || []),
+    ...(globalThis.QUESTIONS_FINAL_CREATED || []),
+    ...(globalThis.QUESTIONS_FINAL_EXTRA_A || []),
+    ...(globalThis.QUESTIONS_FINAL_EXTRA_B || []),
+    ...(globalThis.QUESTIONS_FINAL_EXTRA_C || [])
   ];
-  const isCreated = Boolean(globalThis.SWEGONG_CREATED_QUESTIONS_A);
-  const rawQuestions = isCreated ? createdQuestions : [
+  const isCreated = Boolean(globalThis.QUESTIONS_FINAL_CREATED);
+  const originalQuestions = [
     ...(globalThis.QUESTIONS_PART_1 || []),
     ...(globalThis.QUESTIONS_PART_2 || []),
     ...(globalThis.QUESTIONS_PART_3 || []),
     ...(globalThis.QUESTIONS_REPORTED || [])
+  ];
+  const exam23 = globalThis.QUESTIONS_FINAL_NEW_23 || [];
+  const exam23Ids = new Set(exam23.map((question) => question.id));
+  const finalNewQuestions = [
+    ...(globalThis.QUESTIONS_FINAL_REPORTED || []),
+    ...exam23,
+    ...(globalThis.QUESTIONS_FINAL_NEW_24 || []),
+    ...(globalThis.QUESTIONS_FINAL_NEW_24B || []),
+    ...(globalThis.QUESTIONS_FINAL_UNMAPPED || [])
+  ];
+  const rawQuestions = isCreated ? createdQuestions : [
+    ...originalQuestions, ...finalNewQuestions
   ];
   const seenIds = new Set();
   const allQuestions = rawQuestions.filter((question) => {
@@ -22,25 +36,70 @@
     ? a.unit - b.unit || a.pdfPage - b.pdfPage || a.id.localeCompare(b.id)
     : (a.page ?? Infinity) - (b.page ?? Infinity) || a.id.localeCompare(b.id));
   const references = { ...(globalThis.REFERENCES_PART_1 || {}), ...(globalThis.REFERENCES_PART_2 || {}) };
-  const lectureSources = globalThis.SWEGONG_CREATED_SOURCES || globalThis.LECTURE_SOURCES || {};
-  const lectureMap = isCreated ? Object.fromEntries(allQuestions.map((question) => [question.id, [{
-    lecture: question.lecture, pdfPage: question.pdfPage, slidePage: question.slidePage,
-    relation: 'direct', concept: question.topic
-  }]])) : {
+  const midtermSources = globalThis.SWEGONG_CREATED_SOURCES || globalThis.LECTURE_SOURCES || {};
+  const lectureSources = { ...midtermSources, ...(globalThis.SWEGONG_FINAL_SOURCES || {}) };
+  const midtermMap = {
     ...(globalThis.LECTURE_MAP_A || {}),
     ...(globalThis.LECTURE_MAP_B || {}),
     ...(globalThis.LECTURE_MAP_C || {})
   };
-  // Preserve unmatched archive questions; hide only items whose mapped pages were removed.
-  const questions = isCreated ? allQuestions : allQuestions.filter((question) => {
-    const pages = lectureMap[question.id] || [];
+  const finalMap = {
+    ...(globalThis.SWEGONG_FINAL_MAP || {}),
+    ...Object.fromEntries(finalNewQuestions.filter((question) => question.lecture && Number.isInteger(question.pdfPage)).map((question) => [question.id, [{
+      lecture: question.lecture, pdfPage: question.pdfPage, slidePage: question.slidePage,
+      relation: question.lectureRelation || 'direct', concept: question.topic
+    }]]))
+  };
+  const lectureMap = isCreated ? Object.fromEntries(allQuestions.map((question) => [question.id, [{
+    lecture: question.lecture, pdfPage: question.pdfPage, slidePage: question.slidePage,
+    relation: 'direct', concept: question.topic
+  }]])) : Object.fromEntries(allQuestions.map((question) => [question.id, [
+    ...(midtermMap[question.id] || []), ...(finalMap[question.id] || [])
+  ]]));
+  const midtermIds = new Set(originalQuestions.filter((question) => {
+    const pages = midtermMap[question.id] || [];
     return !pages.length || pages.some((page) =>
-      lectureSources[page.lecture] && page.pdfPage <= lectureSources[page.lecture].pages);
-  });
+      midtermSources[page.lecture] && page.pdfPage <= midtermSources[page.lecture].pages);
+  }).map((question) => question.id));
+  const finalIds = new Set([
+    ...Object.entries(finalMap).filter(([, pages]) => pages.length).map(([id]) => id),
+    ...finalNewQuestions.map((question) => question.id)
+  ]);
+  const questions = isCreated ? allQuestions : allQuestions.filter((question) => midtermIds.has(question.id) || finalIds.has(question.id));
+  function deduplicateScope(ids) {
+    const visible = new Set(ids);
+    for (const group of globalThis.SWEGONG_DUPLICATE_GROUPS || []) {
+      const matching = group.filter((id) => visible.has(id));
+      for (const id of matching.slice(1)) visible.delete(id);
+    }
+    return visible;
+  }
+  const uniqueScopeIds = {
+    mid: deduplicateScope(midtermIds),
+    final: deduplicateScope(finalIds),
+    all: deduplicateScope([...midtermIds, ...finalIds])
+  };
+  let examScope = 'final';
+  if (!isCreated) {
+    try {
+      const stored = localStorage.getItem('swegong-exam-scope-v1');
+      if (['mid', 'all', 'final23'].includes(stored)) examScope = stored;
+    } catch { /* The final range remains the default. */ }
+  }
+  const inScope = (question) => {
+    if (isCreated) return true;
+    if (examScope === 'final23') return exam23Ids.has(question.id);
+    return uniqueScopeIds[examScope].has(question.id);
+  };
+  const activeQuestions = () => questions.filter(inScope);
+  const pagesFor = (question) => isCreated ? lectureMap[question.id] || [] :
+    ['final', 'final23'].includes(examScope) ? finalMap[question.id] || [] :
+    examScope === 'mid' ? midtermMap[question.id] || [] : lectureMap[question.id] || [];
 
-  const storageKey = isCreated ? 'swegong-created-practice-v1' : 'swegong-practice-v1';
-  const retryStorageKey = isCreated ? 'swegong-created-practice-retry-v1' : 'swegong-practice-retry-v1';
-  const orderStorageKey = isCreated ? 'swegong-created-practice-order-v1' : 'swegong-practice-order-v1';
+  const storagePrefix = isCreated ? 'swegong-created' : 'swegong';
+  const storageKey = `${storagePrefix}-practice-v1`;
+  const retryStorageKey = `${storagePrefix}-practice-retry-v1`;
+  const orderStorageKey = `${storagePrefix}-practice-order-v1`;
   const migrationKey = 'swegong-practice-choice-migration-v1';
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch { saved = {}; }
@@ -53,12 +112,40 @@
       localStorage.setItem(migrationKey, 'done');
     } catch { /* Storage may be unavailable. */ }
   }
+  // Q20 originally omitted its fourth option, so the old Factory Method selection was index 3.
+  const exam23OptionsKey = 'swegong-2023-options-v1';
+  if (!isCreated) {
+    try {
+      if (localStorage.getItem(exam23OptionsKey) !== 'done') {
+        const oldAnswer = saved['final-23-q20'];
+        if (String(oldAnswer?.response) === '3') {
+          oldAnswer.response = '4';
+          localStorage.setItem(storageKey, JSON.stringify(saved));
+        }
+        localStorage.setItem(exam23OptionsKey, 'done');
+      }
+    } catch { /* The restored options remain available without storage. */ }
+  }
   let retrySaved = {};
   try { retrySaved = JSON.parse(localStorage.getItem(retryStorageKey) || '{}') || {}; } catch { retrySaved = {}; }
   const validIds = new Set(questions.map((question) => question.id));
   const questionById = new Map(questions.map((question) => [question.id, question]));
-  const contentPosition = (question) => Math.min(...(lectureMap[question.id] || []).map((page) => Number(page.lecture) * 1000 + page.pdfPage));
-  const contentQuestions = [...questions].sort((a, b) => contentPosition(a) - contentPosition(b) || (a.page ?? Infinity) - (b.page ?? Infinity) || a.id.localeCompare(b.id));
+  const correctedQuestionIds = [
+    'final-23-q06', 'final-23-q07', 'final-23-q13', 'final-23-q16',
+    'final-23-q18', 'final-23-q27', 'final-23-q49', 'final-23-q61'
+  ];
+  let regradedAnswers = false;
+  for (const id of correctedQuestionIds) {
+    const question = questionById.get(id);
+    const record = saved[id];
+    if (!question || !record || record.manual) continue;
+    const correct = grade(question, record.response);
+    if (record.correct === correct) continue;
+    record.correct = correct;
+    regradedAnswers = true;
+  }
+  if (regradedAnswers) persist();
+  const contentPosition = (question) => Math.min(...pagesFor(question).map((page) => Number(String(page.lecture).replace('F', '')) * 1000 + page.pdfPage));
   let orderMode = 'original';
   let shuffledIds = null;
   try {
@@ -72,7 +159,7 @@
       }
     }
   } catch { /* Original order remains available when storage is unavailable. */ }
-  const retryIds = Array.isArray(retrySaved.ids) ? retrySaved.ids.filter((id) => validIds.has(id)) : [];
+  const retryIds = Array.isArray(retrySaved.ids) ? retrySaved.ids.filter((id) => validIds.has(id) && inScope(questionById.get(id))) : [];
   const state = {
     mode: retrySaved.active && retryIds.length ? (retrySaved.mode === 'all' ? 'all' : 'wrong') : 'all', topic: '', search: '',
     currentId: retrySaved.active && retryIds.length
@@ -121,7 +208,8 @@
   }
 
   function orderedQuestions() {
-    if (orderMode === 'content') return contentQuestions;
+    if (orderMode === 'content') return [...questions].sort((a, b) =>
+      contentPosition(a) - contentPosition(b) || (a.page ?? Infinity) - (b.page ?? Infinity) || a.id.localeCompare(b.id));
     return shuffledIds ? shuffledIds.map((id) => questionById.get(id)) : questions;
   }
 
@@ -172,6 +260,9 @@
   }
 
   function answerLabels(question) {
+    if (question.grading === 'manual') {
+      return { en: 'Answer requires manual review', ko: question.manualReason || '원본과 해설을 대조해 직접 판정하세요.' };
+    }
     if (question.type === 'choice') {
       const index = question.answer;
       return {
@@ -180,7 +271,6 @@
       };
     }
     if (question.type === 'boolean') return question.answer ? { en: 'True (O)', ko: '참 (O)' } : { en: 'False (X)', ko: '거짓 (X)' };
-    if (question.grading === 'manual') return { en: 'Cannot determine from the cropped source diagram', ko: String(question.answer) };
     const answer = String(question.answer);
     const aliases = Array.isArray(question.aliases) ? question.aliases.map(String) : [];
     const english = /^[\x00-\x7F]+$/.test(answer)
@@ -194,12 +284,14 @@
     const search = normalize(state.search);
     const source = state.retryActive ? state.retryIds.map((id) => questionById.get(id)).filter(Boolean) : orderedQuestions();
     return source.filter((question) => {
+      if (!inScope(question)) return false;
       const record = saved[question.id];
       const pinned = state.pinCurrent === question.id;
       if (!state.retryActive && state.mode === 'wrong' && record?.correct !== false && !pinned) return false;
       if (state.mode === 'unanswered' && record && !pinned) return false;
       if (state.topic && question.topic !== state.topic) return false;
-      if (search && !normalize([question.promptEn, question.prompt, question.topic, ...(question.optionsEn || []), ...(question.optionsKo || []), ...(question.options || [])].join(' ')).includes(search)) return false;
+      const examLabel = exam23Ids.has(question.id) ? `2023 기말 ${Number(question.id.slice(-2))}번` : '';
+      if (search && !normalize([question.promptEn, question.prompt, question.topic, question.id, examLabel, ...(question.optionsEn || []), ...(question.optionsKo || []), ...(question.options || [])].join(' ')).includes(search)) return false;
       return true;
     });
   }
@@ -212,14 +304,15 @@
   }
 
   function refreshStats() {
-    const completed = questions.filter((question) => saved[question.id]).length;
-    const correct = questions.filter((question) => saved[question.id]?.correct === true).length;
-    const wrong = questions.filter((question) => saved[question.id]?.correct === false).length;
+    const scoped = activeQuestions();
+    const completed = scoped.filter((question) => saved[question.id]).length;
+    const correct = scoped.filter((question) => saved[question.id]?.correct === true).length;
+    const wrong = scoped.filter((question) => saved[question.id]?.correct === false).length;
     const pending = completed - correct - wrong;
-    const percent = questions.length ? Math.round(completed / questions.length * 100) : 0;
+    const percent = scoped.length ? Math.round(completed / scoped.length * 100) : 0;
     $('hero-percent').textContent = `${percent}%`;
     $('hero-done').textContent = `${completed}문제 풀이`;
-    $('hero-total').textContent = `전체 ${questions.length}문제`;
+    $('hero-total').textContent = `전체 ${scoped.length}문제`;
     $('answered-count').textContent = `${completed}개 풀이`;
     $('session-progress').textContent = state.retryActive
       ? `${state.mode === 'all' ? '전체' : '오답'} 복습 ${Object.keys(state.retryDone).filter((id) => state.retryDone[id] && state.retryIds.includes(id)).length} / ${state.retryIds.length}`
@@ -229,12 +322,14 @@
 
   function renderList(list) {
     const container = $('question-list');
+    const scrollTop = container.scrollTop;
+    const scrollLeft = container.scrollLeft;
     container.replaceChildren();
     list.forEach((question, index) => {
       const button = el('button', `list-item${question.id === state.currentId ? ' is-current' : ''}`);
       button.type = 'button';
       button.setAttribute('aria-current', question.id === state.currentId ? 'true' : 'false');
-      button.append(el('span', 'list-number', String(index + 1).padStart(2, '0')));
+      button.append(el('span', 'list-number', examScope === 'final23' ? question.id.slice(-2) : String(index + 1).padStart(2, '0')));
       button.append(el('span', 'list-title', (question.promptEn || question.prompt).replace(/\s+/g, ' ').slice(0, 52)));
       const shown = displayRecord(question);
       const status = el('span', `list-status${shown?.correct === true ? ' correct' : shown?.correct === false ? ' wrong' : ''}`);
@@ -242,14 +337,17 @@
       button.addEventListener('click', () => { state.pinCurrent = null; state.currentId = question.id; if (state.retryActive) persistRetry(); render(true); scrollToQuestion(); });
       container.append(button);
     });
+    container.scrollTop = scrollTop;
+    container.scrollLeft = scrollLeft;
     $('filter-count').textContent = `${list.length}문제`;
   }
 
-  function openSource(question, diagramOnly = false, reportOnly = false) {
+  function openSource(question, diagramOnly = false, reportOnly = false, diagram = question.image) {
     const reportImage = reportOnly ? question.reportImage : question.sourceImage;
-    $('dialog-title').textContent = reportImage ? '수강생 시험정보 사진' : `${diagramOnly ? '문제 도표' : '족보 원본'} · ${question.page}쪽`;
-    $('source-image').src = reportImage || (diagramOnly ? question.image : `assets/pages/page-${String(question.page).padStart(2, '0')}.jpg`);
-    $('source-image').alt = reportImage ? '수강생이 공유한 시험정보의 문제 예시' : `${diagramOnly ? '정답 표시가 없는 문제 도표' : '족보 원본 전체 페이지'} ${question.page}쪽`;
+    const page = diagramOnly ? question.sourcePage ?? question.page : question.page;
+    $('dialog-title').textContent = reportImage ? '수강생 시험정보 사진' : `${diagramOnly ? '문제 도표' : '족보 원본'} · ${page}쪽`;
+    $('source-image').src = reportImage || (diagramOnly ? diagram : `assets/pages/page-${String(question.page).padStart(2, '0')}.jpg`);
+    $('source-image').alt = reportImage ? '수강생이 공유한 시험정보의 문제 예시' : `${diagramOnly ? '정답 표시가 없는 문제 도표' : '족보 원본 전체 페이지'} ${page}쪽`;
     $('source-dialog').showModal();
   }
 
@@ -300,10 +398,18 @@
       });
       actions.append(retry);
     }
-    if (!isCreated) {
+    if (!isCreated && (question.sourceImage || question.page != null)) {
       const sourceButton = el('button', 'outline-button', question.sourceImage ? '제보 사진 보기 ↗' : '원본 페이지 보기 ↗');
       sourceButton.type = 'button'; sourceButton.addEventListener('click', () => openSource(question));
       actions.append(sourceButton);
+    }
+    if (!isCreated && question.sourcePdf) {
+      const sourceLink = el('a', 'outline-button', '족보 PDF 보기 ↗');
+      sourceLink.href = new URL(`${question.sourcePdf}#page=${question.sourcePage}`, document.baseURI).href;
+      sourceLink.target = '_blank';
+      sourceLink.rel = 'noopener';
+      sourceLink.title = '원본에는 정답 표시가 있을 수 있습니다.';
+      actions.append(sourceLink);
     }
     if (!isCreated && question.reportImage) {
       const reportButton = el('button', 'outline-button', '추가 제보 사진 보기 ↗');
@@ -312,13 +418,13 @@
     }
     area.append(actions);
     card.append(area);
-    if (record) renderResult(question, record, card);
+    if (record) renderResult(question, record);
   }
 
-  function renderResult(question, record, card) {
+  function renderResult(question, record) {
     const result = el('section', `result${record.correct === false ? ' wrong' : ''}`);
     result.setAttribute('aria-label', '채점 결과');
-    result.append(el('div', 'result-status', record.correct === null ? '원본이 잘려 직접 판정이 필요합니다' : record.correct ? '정답입니다' : '다시 살펴보세요'));
+    result.append(el('div', 'result-status', record.correct === null ? '직접 판정이 필요한 문항입니다' : record.correct ? '정답입니다' : '다시 살펴보세요'));
     const answer = answerLabels(question);
     const answerBox = el('div', 'result-answer');
     answerBox.append(el('span', 'answer-label', question.grading === 'manual' ? 'ANSWER STATUS' : 'CORRECT ANSWER'));
@@ -350,14 +456,14 @@
     reject.addEventListener('click', () => setManual(question.id, false));
     row.append(accept, reject);
     result.append(row);
-    card.append(result);
+    $('question-result').append(result);
   }
 
   function renderLecturePages(question) {
     const section = el('section', 'lecture-pages');
     section.setAttribute('aria-label', '강의자료 페이지');
     section.append(el('h4', '', '강의자료 페이지'));
-    const pages = lectureMap[question.id] || [];
+    const pages = pagesFor(question);
     if (!pages.length) {
       section.append(el('p', 'lecture-unmatched', '제공된 강의자료에서 확인되지 않음'));
       return section;
@@ -371,7 +477,7 @@
       const localFile = !document.baseURI || document.baseURI.startsWith('file:');
       const link = el(localFile ? 'a' : 'span', 'lecture-page-link', `${source.file} · PDF ${page.pdfPage}쪽${page.slidePage == null ? '' : ` · 슬라이드 ${page.slidePage}쪽`}${localFile ? '' : ' (로컬 자료)'}`);
       if (localFile) {
-        link.href = new URL(`../../수업 자료/소프트웨어공학설계/${source.file}#page=${page.pdfPage}`, document.baseURI).href;
+        link.href = new URL(`${source.path || `../../수업 자료/소프트웨어공학설계/${source.file}`}#page=${page.pdfPage}`, document.baseURI).href;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
       }
@@ -392,11 +498,12 @@
   }
 
   function submit(question) {
-    if (displayRecord(question)) return;
-    const selected = document.querySelector('input[name="answer"]:checked');
+    if (question.id !== state.currentId || displayRecord(question)) return;
+    const card = $('question-card');
+    const selected = card.querySelector('input[name="answer"]:checked');
     const response = question.type === 'choice' || question.type === 'boolean' ? selected?.value : $('answer-input')?.value.trim();
     if (response === undefined || response === '') {
-      const target = question.type === 'choice' || question.type === 'boolean' ? document.querySelector('input[name="answer"]') : $('answer-input');
+      const target = question.type === 'choice' || question.type === 'boolean' ? card.querySelector('input[name="answer"]') : $('answer-input');
       target?.focus();
       return;
     }
@@ -410,29 +517,38 @@
   function renderQuestion(question, card) {
     const meta = el('div', 'question-meta');
     meta.append(el('span', 'meta-chip', question.topic || '소프트웨어공학'));
+    if (!isCreated && examScope === 'final' && midtermIds.has(question.id) && finalIds.has(question.id)) {
+      meta.append(el('span', 'meta-chip', '중간 족보 · 기말 범위'));
+    }
+    if (exam23Ids.has(question.id)) {
+      meta.append(el('span', 'meta-chip', `2023 기말 ${Number(question.id.slice(-2))}번`));
+    } else if (!isCreated && question.id.startsWith('final-')) {
+      meta.append(el('span', 'meta-chip', question.source === '강의자료 기반 창작 문제' ? '기말 창작 문제' : '기말 제보 재구성'));
+    }
     meta.append(el('span', 'meta-chip type', typeNames[question.type] || '문제'));
-    if (question.grading === 'manual') meta.append(el('span', 'meta-chip type', '원본 부족'));
+    if (question.grading === 'manual') meta.append(el('span', 'meta-chip type', '직접 판정'));
     if (question.partialOptions) meta.append(el('span', 'meta-chip type', '보기 일부 누락'));
     if (question.provisional) meta.append(el('span', 'meta-chip type', '정답 해석 미확인'));
-    meta.append(el('span', 'meta-page', isCreated ? `${question.unit}장 · 강의자료 PDF ${question.pdfPage}쪽` : question.sourceImage ? '수강생 제보 사진' : `원본 ${question.page}쪽`));
+    meta.append(el('span', 'meta-page', isCreated ? `${question.unit}장 · 강의자료 PDF ${question.pdfPage}쪽` : question.sourceImage ? '수강생 제보 사진' : question.sourcePdf ? `족보 PDF ${question.sourcePage}쪽` : question.page == null ? `강의자료 PDF ${question.pdfPage}쪽` : `원본 ${question.page}쪽`));
     const title = el('h3', 'question-title', question.promptEn || question.prompt);
     card.append(meta, title);
     if (question.promptEn && normalize(question.promptEn) !== normalize(question.prompt)) {
       card.append(el('p', 'question-translation', question.prompt));
     }
-    if (isCreated) card.append(el('span', 'translation-note', '영어 문제·보기는 강의자료를 바탕으로 새로 작성했습니다.'));
+    if (isCreated || question.source === '강의자료 기반 창작 문제') card.append(el('span', 'translation-note', '영어 문제·보기는 강의자료를 바탕으로 새로 작성했습니다.'));
     else if (question.englishTranslated) card.append(el('span', 'translation-note', '일부 영어 문장은 원본에 없어 번역했습니다.'));
-    if (question.image) {
+    for (const diagram of question.images || (question.image ? [question.image] : [])) {
+      const page = question.sourcePage ?? question.page;
       const figure = el('figure', 'diagram-figure');
       const previewButton = el('button', 'diagram-button');
       previewButton.type = 'button';
-      previewButton.setAttribute('aria-label', `문제 도표 크게 보기, 원본 ${question.page}쪽`);
+      previewButton.setAttribute('aria-label', `문제 도표 크게 보기, 원본 ${page}쪽`);
       const preview = document.createElement('img');
-      preview.src = question.image;
-      preview.alt = `원본 ${question.page}쪽의 문제 도표`; 
+      preview.src = diagram;
+      preview.alt = `원본 ${page}쪽의 문제 도표`;
       preview.loading = 'lazy';
       previewButton.append(preview);
-      previewButton.addEventListener('click', () => openSource(question, true));
+      previewButton.addEventListener('click', () => openSource(question, true, false, diagram));
       figure.append(previewButton, el('figcaption', '', '문제 도표 · 누르면 크게 볼 수 있습니다'));
       card.append(figure);
     }
@@ -452,7 +568,7 @@
     }
     const allRetryButton = $('retry-all-button');
     allRetryButton.hidden = state.mode !== 'all';
-    allRetryButton.textContent = state.retryActive && state.mode === 'all' ? '전체 복습 끝내기' : `모든 문제 다시 풀기 (${questions.length})`;
+    allRetryButton.textContent = state.retryActive && state.mode === 'all' ? '전체 복습 끝내기' : `모든 문제 다시 풀기 (${activeQuestions().length})`;
     const retryButton = $('retry-wrong-button');
     retryButton.hidden = state.mode !== 'wrong';
     retryButton.textContent = state.retryActive ? '오답 복습 끝내기' : `오답만 다시 풀기 (${list.filter((question) => saved[question.id]?.correct === false).length})`;
@@ -460,6 +576,7 @@
     if (!list.some((question) => question.id === state.currentId)) state.currentId = list[0]?.id || null;
     renderList(list); refreshStats();
     const card = $('question-card'); card.replaceChildren();
+    $('question-result').replaceChildren();
     const index = list.findIndex((question) => question.id === state.currentId);
     $('position-label').textContent = list.length ? `문제 ${index + 1} / ${list.length}` : '문제 0 / 0';
     $('prev-button').disabled = index <= 0;
@@ -485,12 +602,30 @@
     if (next) { state.pinCurrent = null; state.currentId = next.id; if (state.retryActive) persistRetry(); render(true); scrollToQuestion(); }
   }
 
-  const topics = [...new Set(questions.map((question) => question.topic).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
-  topics.forEach((topic) => {
-    const option = document.createElement('option');
-    option.value = topic; option.textContent = topic;
-    $('topic-filter').append(option);
-  });
+  function populateTopics() {
+    const select = $('topic-filter');
+    const first = document.createElement('option');
+    first.value = ''; first.textContent = '모든 주제';
+    select.replaceChildren(first);
+    const topics = [...new Set(activeQuestions().map((question) => question.topic).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
+    topics.forEach((topic) => {
+      const option = document.createElement('option');
+      option.value = topic; option.textContent = topic;
+      select.append(option);
+    });
+  }
+  populateTopics();
+  if ($('exam-scope')) {
+    $('exam-scope').value = examScope;
+    $('exam-scope').addEventListener('change', (event) => {
+      examScope = ['final', 'final23', 'mid', 'all'].includes(event.target.value) ? event.target.value : 'final';
+      try { localStorage.setItem('swegong-exam-scope-v1', examScope); } catch { /* Current tab still works. */ }
+      stopRetry();
+      state.mode = 'all'; state.topic = ''; state.search = ''; state.pinCurrent = null;
+      $('topic-filter').value = ''; $('search-input').value = '';
+      populateTopics(); render();
+    });
+  }
   document.querySelectorAll('.mode-button').forEach((button) => button.addEventListener('click', () => {
     stopRetry();
     state.mode = button.dataset.mode; state.pinCurrent = null;
@@ -510,7 +645,7 @@
     }
     state.topic = ''; state.search = '';
     $('topic-filter').value = ''; $('search-input').value = '';
-    startRetry(orderedQuestions().map((question) => question.id));
+    startRetry(orderedQuestions().filter(inScope).map((question) => question.id));
   });
   $('shuffle-button').addEventListener('click', shuffleQuestions);
   $('content-order-button').addEventListener('click', () => { orderMode = 'content'; shuffledIds = null; persistOrder(); render(); });
@@ -529,23 +664,29 @@
       submit(question);
       return;
     }
-    if (event.target instanceof Element && event.target.closest('input:not([type="radio"]), textarea, select, [contenteditable]')) return;
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      if (event.shiftKey || (event.target instanceof HTMLInputElement && event.target.type === 'radio')) return;
+    const arrow = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+    const letter = /^[ad]$/i.test(event.key);
+    const blankInput = event.target instanceof HTMLInputElement && event.target.id === 'answer-input';
+    if (blankInput) {
+      if (!arrow || event.target.value.trim()) return;
+    } else if (event.target instanceof Element && event.target.closest('input:not([type="radio"]), textarea, select, [contenteditable]')) return;
+    if (arrow || letter) {
+      if ((arrow && event.shiftKey) || (arrow && event.target instanceof HTMLInputElement && event.target.type === 'radio')) return;
       event.preventDefault();
-      changeQuestion(event.key === 'ArrowLeft' ? -1 : 1);
+      changeQuestion(event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a' ? -1 : 1);
       return;
     }
     const question = questionById.get(state.currentId);
-    if (!['choice', 'boolean'].includes(question?.type) || !/^[1-4]$/.test(event.key)) return;
-    const option = $('question-card').querySelectorAll('input[name="answer"]')[Number(event.key) - 1];
+    if (!['choice', 'boolean'].includes(question?.type) || !/^[1-9]$/.test(event.key)) return;
+    const options = $('question-card').querySelectorAll('input[name="answer"]');
+    const option = options[Number(event.key) - 1];
     if (!option || option.disabled) return;
     event.preventDefault();
-    option.click();
+    options.forEach((input) => { input.checked = input === option; });
   });
   $('start-button').addEventListener('click', () => {
     stopRetry();
-    const next = orderedQuestions().find((question) => !saved[question.id]) || orderedQuestions()[0];
+    const next = orderedQuestions().filter(inScope).find((question) => !saved[question.id]) || orderedQuestions().find(inScope);
     state.mode = 'all'; state.topic = ''; state.search = ''; state.pinCurrent = null;
     $('topic-filter').value = ''; $('search-input').value = '';
     document.querySelectorAll('.mode-button').forEach((item) => item.classList.toggle('is-active', item.dataset.mode === 'all'));

@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f4ee">
-  <meta name="description" content="공작발 중간고사 총집편 기반 예상문제 100개">
-  <title>공작발 중간 · 예상문제 연습장</title>
+  <meta name="description" content="공작발 기말 연습문제 100개">
+  <title>공작발 전체 리뷰 · 창작 문제 연습장</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -14,12 +15,11 @@
     <header class="topbar">
       <a class="brand" href="gongjakbal.html" aria-label="공작발 연습장 처음으로">
         <span class="brand-mark">GW</span>
-        <span class="brand-copy"><strong>공작발 예상문제 연습장</strong><small>2026 MIDTERM STUDY</small></span>
+        <span class="brand-copy"><strong>공작발 창작 문제 연습장</strong><small>2026 FINAL STUDY</small></span>
       </a>
       <nav class="subject-nav" aria-label="과목 선택">
         <a href="index.html">소웨공</a>
         <a class="is-active" aria-current="page" href="gongjakbal.html">공작발</a>
-        <a href="gongjakbal2.html">공작발2</a>
         <a href="swegong-created.html">소웨공 창작 문제</a>
       </nav>
       <span class="offline-pill"><span class="offline-dot"></span> 설치 없이 학습</span>
@@ -28,16 +28,16 @@
     <main>
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <span class="eyebrow">ENGINEERING WRITING · PRACTICE ARCHIVE</span>
+          <span class="eyebrow">ENGINEERING WRITING · FINAL PRACTICE</span>
           <h1 id="hero-title">헷갈리는 개념까지,<br><em>직접 고르며</em> 익히기.</h1>
-          <p>2026 총집편을 바탕으로 만든 예상문제 100개입니다. 실제 기출문제가 아닙니다. 정답 개수는 제출 전 공개하지 않습니다.</p>
+          <p>전체 리뷰, LaTeX 실습 자료와 수강생 후기를 바탕으로 구성한 기말 연습문제입니다. T/F 40개, 객관식 40개, 짧은 주관식 20개를 풀 수 있습니다.</p>
           <div class="hero-actions">
             <button class="primary-button" id="start-button" type="button">이어서 풀기 <span aria-hidden="true">↗</span></button>
             <a class="quiet-link" href="#practice">문제 둘러보기 <span aria-hidden="true">↓</span></a>
           </div>
         </div>
         <div class="hero-card" aria-label="공작발 학습 진도">
-          <div class="hero-card-top"><span>MY PROGRESS</span><span>02 / MIDTERM</span></div>
+          <div class="hero-card-top"><span>MY PROGRESS</span><span>02 / FINAL</span></div>
           <div class="progress-orbit"><span id="hero-percent">0%</span><small>학습 완료</small></div>
           <div class="hero-card-bottom"><span id="hero-done">0문제 풀이</span><span id="hero-total">전체 100문제</span></div>
         </div>
@@ -69,8 +69,8 @@
               </div>
             </div>
             <div class="sidebar-block filter-block">
-              <label class="control-label" for="topic-filter">단원</label>
-              <select id="topic-filter"><option value="">모든 단원</option></select>
+              <label class="control-label" for="topic-filter">근거 자료</label>
+              <select id="topic-filter"><option value="">모든 자료</option></select>
             </div>
             <div class="sidebar-block filter-block">
               <label class="control-label" for="search-input">문제 검색</label>
@@ -83,23 +83,28 @@
             <div class="study-topline"><span id="position-label">문제 0 / 0</span><span id="session-progress">완전 정답 0 · 복습 대상 0</span></div>
             <div class="thin-progress"><span id="progress-fill"></span></div>
             <article class="question-card" id="question-card" aria-live="polite"></article>
-            <div class="study-footer">
-              <button id="prev-button" type="button" class="secondary-button" aria-keyshortcuts="ArrowLeft">← 이전 문제</button>
-              <button id="next-button" type="button" class="secondary-button" aria-keyshortcuts="ArrowRight">다음 문제 →</button>
+            <div class="study-footer" id="study-footer">
+              <button id="prev-button" type="button" class="secondary-button" aria-keyshortcuts="ArrowLeft A">← 이전 문제</button>
+              <button id="next-button" type="button" class="secondary-button" aria-keyshortcuts="ArrowRight D">다음 문제 →</button>
             </div>
+            <div id="question-result" class="question-result" aria-live="polite"></div>
           </div>
         </div>
       </section>
       <section class="note-section" aria-label="학습 안내">
         <div><span class="eyebrow">STUDY NOTE</span><h2>정답과 오답을<br>보기별로 확인하세요.</h2></div>
-        <p>숫자 1~4로 보기를 켜거나 끄고 Enter로 제출합니다. 여러 보기가 정답일 수 있습니다. 점수는 (선택한 정답 수 − 선택한 오답 수) ÷ 전체 정답 수에 100을 곱하고 0 아래는 0으로 처리합니다. 이는 연습용 점수입니다.</p>
+        <p>T/F는 1(참)·2(거짓), 객관식은 1~4로 선택합니다. 짧은 주관식은 답을 입력하고 Enter로 제출합니다. 객관식은 복수 정답이 가능하며, 선택한 정답 수에서 오답 수를 뺀 뒤 전체 정답 수로 나눠 연습 점수를 계산합니다. 최저 점수는 0점입니다.</p>
       </section>
     </main>
-    <footer class="footer"><span>공작발 총집편 기반 예상문제</span><span>저장 위치: 이 브라우저</span></footer>
+    <footer class="footer"><span>공작발 기말 연습문제</span><span>저장 위치: 이 브라우저</span></footer>
   </div>
-  <script src="gongjakbal-questions-a.js"></script>
-  <script src="gongjakbal-questions-b.js"></script>
-  <script src="gongjakbal-questions-c.js"></script>
+  <script src="gongjakbal-final-questions-a.js"></script>
+  <script src="gongjakbal-final-questions-b.js"></script>
+  <script src="gongjakbal-final-questions-c.js"></script>
+  <script src="gongjakbal-choice-questions.js"></script>
+  <script src="gongjakbal-tf-questions.js"></script>
+  <script src="gongjakbal-short-questions.js"></script>
+  <script src="gongjakbal-final-sources.js"></script>
   <script src="gongjakbal-scoring.js"></script>
   <script src="gongjakbal-app.js"></script>
 </body>

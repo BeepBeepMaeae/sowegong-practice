@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f4ee">
-  <meta name="description" content="소웨공 강의자료 기반 창작 문제 60개를 푸는 학습장">
+  <meta name="description" content="소웨공 기말 강의자료 기반 창작 문제 60개를 푸는 학습장">
   <title>소웨공 창작 문제 · 연습장</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -14,12 +15,11 @@
     <header class="topbar">
       <a class="brand" href="swegong-created.html" aria-label="소웨공 창작 문제 연습장 처음으로">
         <span class="brand-mark">SW</span>
-        <span class="brand-copy"><strong>소웨공 창작 문제</strong><small>2026 MIDTERM STUDY</small></span>
+        <span class="brand-copy"><strong>소웨공 창작 문제</strong><small>2026 FINAL STUDY</small></span>
       </a>
       <nav class="subject-nav" aria-label="과목 선택">
         <a href="index.html">소웨공</a>
         <a href="gongjakbal.html">공작발</a>
-        <a href="gongjakbal2.html">공작발2</a>
         <a class="is-active" aria-current="page" href="swegong-created.html">소웨공 창작 문제</a>
       </nav>
       <span class="offline-pill"><span class="offline-dot"></span> 설치 없이 학습</span>
@@ -30,14 +30,14 @@
         <div class="hero-copy">
           <span class="eyebrow">SOFTWARE ENGINEERING · ORIGINAL PRACTICE</span>
           <h1 id="hero-title">족보 밖 개념도,<br><em>직접 풀며</em> 익히기.</h1>
-          <p>시험 범위로 남은 강의자료 1~5장을 바탕으로 만든 창작 문제 60개입니다. 실제 기출문제가 아닙니다.</p>
+          <p>기말 범위인 5장 이후 강의자료를 바탕으로 만든 창작 문제 60개입니다. 실제 기출문제가 아닙니다.</p>
           <div class="hero-actions">
             <button class="primary-button" id="start-button" type="button">이어서 풀기 <span aria-hidden="true">↗</span></button>
             <a class="quiet-link" href="#practice">문제 둘러보기 <span aria-hidden="true">↓</span></a>
           </div>
         </div>
         <div class="hero-card" aria-label="학습 진도">
-          <div class="hero-card-top"><span>MY PROGRESS</span><span>03 / MIDTERM</span></div>
+          <div class="hero-card-top"><span>MY PROGRESS</span><span>03 / FINAL</span></div>
           <div class="progress-orbit"><span id="hero-percent">0%</span><small>학습 완료</small></div>
           <div class="hero-card-bottom"><span id="hero-done">0문제 풀이</span><span id="hero-total">전체 0문제</span></div>
         </div>
@@ -85,10 +85,11 @@
             <div class="study-topline"><span id="position-label">문제 0 / 0</span><span id="session-progress">정답 0 · 오답 0</span></div>
             <div class="thin-progress"><span id="progress-fill"></span></div>
             <article class="question-card" id="question-card" aria-live="polite"></article>
-            <div class="study-footer">
-              <button id="prev-button" type="button" class="secondary-button" aria-keyshortcuts="ArrowLeft" title="왼쪽 방향키">← 이전 문제</button>
-              <button id="next-button" type="button" class="secondary-button" aria-keyshortcuts="ArrowRight" title="오른쪽 방향키">다음 문제 →</button>
+            <div class="study-footer" id="study-footer">
+              <button id="prev-button" type="button" class="secondary-button" aria-keyshortcuts="ArrowLeft A" title="왼쪽 방향키 또는 A">← 이전 문제</button>
+              <button id="next-button" type="button" class="secondary-button" aria-keyshortcuts="ArrowRight D" title="오른쪽 방향키 또는 D">다음 문제 →</button>
             </div>
+            <div id="question-result" class="question-result" aria-live="polite"></div>
           </div>
         </div>
       </section>
@@ -107,10 +108,13 @@
     <img id="source-image" alt="족보 원본 페이지">
   </dialog>
 
-  <script src="swegong-created-questions-a.js"></script>
-  <script src="swegong-created-questions-b.js"></script>
   <script src="swegong-created-questions-c.js"></script>
   <script src="swegong-created-sources.js"></script>
+  <script src="questions-final-created.js"></script>
+  <script src="questions-final-extra-a.js"></script>
+  <script src="questions-final-extra-b.js"></script>
+  <script src="questions-final-extra-c.js"></script>
+  <script src="swegong-final-sources.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

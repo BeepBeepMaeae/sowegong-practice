@@ -1,87 +1,56 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
 import vm from 'node:vm';
 
-const context = { globalThis: {} };
-vm.createContext(context);
-for (const part of ['a', 'b', 'c']) {
-  const file = `gongjakbal-questions-${part}.js`;
-  vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
-}
-vm.runInContext(fs.readFileSync('gongjakbal-scoring.js', 'utf8'), context, { filename: 'gongjakbal-scoring.js' });
-const questions = ['A', 'B', 'C'].flatMap((part) => context.globalThis[`GONGJAKBAL_QUESTIONS_${part}`] || []);
-const errors = [];
-const ranges = { 1: [2, 6], 2: [7, 28], 3: [29, 68], 4: [69, 98], 5: [99, 122], 6: [123, 172] };
-const expected = { 1: 8, 2: 16, 3: 24, 4: 18, 5: 14, 6: 20 };
-const ids = new Set();
-const prompts = new Set();
-const normalize = (value) => String(value).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-
-if (questions.length !== 100) errors.push(`총 문항 ${questions.length}개 (필요: 100개)`);
-for (const unit of Object.keys(expected)) {
-  const count = questions.filter((question) => question.unit === Number(unit)).length;
-  if (count !== expected[unit]) errors.push(`${unit}단원 ${count}개 (필요: ${expected[unit]}개)`);
-}
-for (const question of questions) {
-  if (!question || typeof question !== 'object') { errors.push('문항 객체 오류'); continue; }
-  const label = question.id || 'ID 없음';
-  if (ids.has(label)) errors.push(`${label}: 중복 ID`);
-  ids.add(label);
-  if (!Number.isInteger(question.unit) || !ranges[question.unit]) errors.push(`${label}: 단원 오류`);
-  if (!Number.isInteger(question.page) || !ranges[question.unit] || question.page < ranges[question.unit][0] || question.page > ranges[question.unit][1]) errors.push(`${label}: 근거 PDF 페이지 범위 오류`);
-  if (!new RegExp(`^gjb-${question.unit}-\\d{2}$`).test(label)) errors.push(`${label}: ID 형식 오류`);
-  for (const field of ['topic', 'prompt', 'explanation']) {
-    if (typeof question[field] !== 'string' || !question[field].trim()) errors.push(`${label}: ${field} 누락`);
-  }
-  const promptKey = normalize(question.prompt);
-  if (prompts.has(promptKey)) errors.push(`${label}: 중복 질문`);
-  prompts.add(promptKey);
-  if (/가장\s*(?:적절|정확|타당|직접|옳)|하나만|한\s*가지만|모두\s*고르/.test(question.prompt || '')) errors.push(`${label}: 질문에 정답 개수 암시`);
-  if (!Array.isArray(question.options) || question.options.length !== 4 || question.options.some((option) => typeof option !== 'string' || !option.trim())) {
-    errors.push(`${label}: 보기 4개 누락`);
-  } else if (new Set(question.options.map(normalize)).size !== 4) errors.push(`${label}: 중복 보기`);
-  if (!Array.isArray(question.correct) || question.correct.length < 1 || question.correct.length > 3 ||
-      new Set(question.correct).size !== question.correct.length || question.correct.some((index) => !Number.isInteger(index) || index < 0 || index > 3)) errors.push(`${label}: 정답 인덱스 오류`);
-  if (!Array.isArray(question.optionExplanations) || question.optionExplanations.length !== 4 ||
-      question.optionExplanations.some((reason) => typeof reason !== 'string' || reason.trim().length < 8)) errors.push(`${label}: 보기별 해설 누락/과소`);
-}
-for (const unit of Object.keys(expected)) {
-  for (let number = 1; number <= expected[unit]; number++) {
-    const id = `gjb-${unit}-${String(number).padStart(2, '0')}`;
-    if (!ids.has(id)) errors.push(`${id}: 빠진 문항 번호`);
-  }
-}
-const score = context.globalThis.GONGJAKBAL_SCORING.score;
-for (const [answer, selected, expectedScore] of [
-  [[0, 2], [0, 2], 100],
-  [[0, 2], [0], 50],
-  [[0, 2], [0, 1], 0],
-  [[0, 2], [0, 1, 2], 50],
-  [[0, 2], [], 0],
-  [[1], [1], 100],
-  [[1], [0], 0]
-]) {
-  try { assert.equal(score(answer, selected), expectedScore); }
-  catch { errors.push(`연습 점수 계산 오류: 정답 ${answer}, 선택 ${selected}`); }
-}
-const pdf = path.resolve('..', '공작발', '07_REVIEW(A).pdf');
-if (!fs.existsSync(pdf)) errors.push(`원본 PDF 파일 누락: ${pdf}`);
 const html = fs.readFileSync('gongjakbal.html', 'utf8');
-for (const file of ['gongjakbal-questions-a.js', 'gongjakbal-questions-b.js', 'gongjakbal-questions-c.js', 'gongjakbal-scoring.js', 'gongjakbal-app.js']) {
-  if (!html.includes(`src="${file}"`)) errors.push(`HTML 스크립트 연결 누락: ${file}`);
+const context = vm.createContext({ globalThis: {} });
+for (const [, file] of html.matchAll(/<script src="([^"]+)"/g)) {
+  const script = new vm.Script(fs.readFileSync(file, 'utf8'), { filename: file });
+  if (file !== 'gongjakbal-app.js' && file !== 'theme.js') script.runInContext(context);
 }
-for (const file of ['gongjakbal-app.js', 'gongjakbal-scoring.js']) {
-  new vm.Script(fs.readFileSync(file, 'utf8'), { filename: file });
+const data = context.globalThis;
+const choices = data.GONGJAKBAL_CHOICE_QUESTIONS;
+const tf = data.GONGJAKBAL_TF_QUESTIONS;
+const short = data.GONGJAKBAL_SHORT_QUESTIONS;
+const questions = [...choices, ...tf, ...short];
+const sources = data.GONGJAKBAL_FINAL_SOURCES;
+assert.deepEqual([choices.length, tf.length, short.length], [40, 40, 20]);
+assert.equal(tf.filter((question) => question.correct[0] === 0).length, 20);
+assert.equal(new Set(questions.map((question) => question.id)).size, 100);
+assert.equal(new Set(questions.map((question) => question.prompt.normalize('NFKC').trim())).size, 100);
+const latex = fs.readFileSync(sources[20].path, 'utf8');
+for (const question of questions) {
+  for (const field of ['id', 'prompt', 'topic', 'explanation']) {
+    assert.ok(question[field]?.trim(), question.id + ': ' + field);
+  }
+  const source = sources[question.unit];
+  assert.ok(source && fs.existsSync(source.path), question.id);
+  if (question.unit === 20) {
+    assert.equal(question.page, null);
+    assert.ok(question.sourceSection && latex.includes(question.sourceSection), question.id);
+  } else {
+    assert.equal(question.page, question.unit);
+    assert.ok(Number.isInteger(question.page) && question.page >= 5 && question.page <= source.pages, question.id);
+  }
 }
-const firstPosition = [0, 0, 0, 0];
-for (const question of questions) for (const index of question.correct || []) firstPosition[index]++;
-console.log(`공작발 ${questions.length}문항; 단원별 ${Object.keys(expected).map((unit) => `${unit}단원 ${questions.filter((question) => question.unit === Number(unit)).length}`).join(', ')}`);
-console.log(`단일 정답 ${questions.filter((question) => question.correct?.length === 1).length}, 복수 정답 ${questions.filter((question) => question.correct?.length > 1).length}; 정답 위치별 포함 횟수 ${firstPosition.join('/')}`);
-console.log('연습 점수: 완전 정답·부분 정답·오선택·미선택 검사');
-if (errors.length) {
-  console.error(errors.join('\n'));
-  process.exitCode = 1;
-} else {
-  console.log('문항 구조·중복·근거 페이지 범위·로컬 PDF 경로·채점 규칙 정상');
+for (const question of [...choices, ...tf]) {
+  const optionCount = question.type === 'tf' ? 2 : 4;
+  assert.equal(question.options.length, optionCount);
+  assert.equal(new Set(question.options).size, optionCount);
+  assert.equal(new Set(question.correct).size, question.correct.length);
+  assert.ok(question.correct.length >= 1 && question.correct.length < optionCount);
+  assert.ok(question.correct.every((index) => Number.isInteger(index) && index >= 0 && index < optionCount));
+  if (!question.type) {
+    assert.equal(question.optionExplanations.length, 4);
+    assert.ok(question.optionExplanations.every((reason) => reason.trim()));
+  }
 }
+for (const question of short) {
+  assert.equal(question.type, 'blank');
+  assert.ok(question.answer.trim());
+  assert.ok((question.aliases || []).every((alias) => alias.trim()));
+}
+for (const [response, expected] of [[[0, 2], 100], [[0], 50], [[0, 1], 0], [[0, 1, 2], 50], [[], 0]]) {
+  assert.equal(data.GONGJAKBAL_SCORING.score([0, 2], response), expected);
+}
+console.log('공작발 100문항: 객관식 40, T/F 40, 주관식 20. 문항 구조·중복·근거 경로·채점 검사 통과.');

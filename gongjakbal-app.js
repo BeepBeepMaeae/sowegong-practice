@@ -1,15 +1,15 @@
 (() => {
   'use strict';
 
-  const isSecond = Boolean(globalThis.GONGJAKBAL2_QUESTIONS_A);
-  const parts = isSecond ? 'GONGJAKBAL2_QUESTIONS_' : 'GONGJAKBAL_QUESTIONS_';
   const questions = [
-    ...(globalThis[`${parts}A`] || []),
-    ...(globalThis[`${parts}B`] || []),
-    ...(globalThis[`${parts}C`] || [])
+    ...(globalThis.GONGJAKBAL_CHOICE_QUESTIONS || []),
+    ...(globalThis.GONGJAKBAL_TF_QUESTIONS || []),
+    ...(globalThis.GONGJAKBAL_SHORT_QUESTIONS || [])
   ].sort((a, b) => a.unit - b.unit || a.id.localeCompare(b.id));
   const byId = new Map(questions.map((question) => [question.id, question]));
-  const keyPrefix = isSecond ? 'gongjakbal2' : 'gongjakbal';
+  // Retained multiple-choice questions keep their existing answer IDs.
+  const keyPrefix = 'gongjakbal-review';
+  const sources = globalThis.GONGJAKBAL_FINAL_SOURCES || {};
   const storageKey = `${keyPrefix}-practice-v1`;
   const retryKey = `${keyPrefix}-practice-retry-v1`;
   const orderKey = `${keyPrefix}-practice-order-v1`;
@@ -56,6 +56,14 @@
     return globalThis.GONGJAKBAL_SCORING.score(correctIndices, response);
   }
   function grade(question, response) {
+    if (question.type === 'blank') {
+      const normalize = (value) => question.unit === 20
+        ? value.trim()
+        : value.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+      const correct = [question.answer, ...(question.aliases || [])]
+        .some((answer) => normalize(answer) === normalize(response));
+      return { score: correct ? 100 : 0, correct };
+    }
     const score = practiceScore(question.correct, response);
     return { score, correct: score === 100 && response.length === question.correct.length };
   }
@@ -79,7 +87,7 @@
   }
   function orderedQuestions() {
     if (orderMode === 'shuffle') return shuffledIds.map((id) => byId.get(id));
-    if (orderMode === 'content') return [...questions].sort((a, b) => a.page - b.page || a.id.localeCompare(b.id));
+    if (orderMode === 'content') return [...questions].sort((a, b) => a.unit - b.unit || a.page - b.page || a.id.localeCompare(b.id));
     return questions;
   }
   function setOrder(mode) {
@@ -111,7 +119,7 @@
       if (!state.retryActive && state.mode === 'wrong' && record?.correct !== false && state.pinCurrent !== question.id) return false;
       if (!state.retryActive && state.mode === 'unanswered' && record && state.pinCurrent !== question.id) return false;
       if (state.unit && String(question.unit) !== state.unit) return false;
-      if (search && ![question.prompt, question.topic, ...question.options].join(' ').normalize('NFKC').toLocaleLowerCase().includes(search)) return false;
+      if (search && ![question.prompt, question.topic, ...(question.options || [])].join(' ').normalize('NFKC').toLocaleLowerCase().includes(search)) return false;
       return true;
     });
   }
@@ -150,6 +158,8 @@
   }
   function renderList(list) {
     const container = $('question-list');
+    const scrollTop = container.scrollTop;
+    const scrollLeft = container.scrollLeft;
     container.replaceChildren();
     list.forEach((question, index) => {
       const button = element('button', `list-item${question.id === state.currentId ? ' is-current' : ''}`);
@@ -168,20 +178,26 @@
       });
       container.append(button);
     });
+    container.scrollTop = scrollTop;
+    container.scrollLeft = scrollLeft;
     $('filter-count').textContent = `${list.length}문제`;
   }
   function renderResult(question, record) {
     const box = element('div', `result${record.correct ? '' : ' wrong'}`);
     const score = Math.round(record.score * 10) / 10;
     box.append(element('div', 'result-status', `${record.correct ? '완전 정답' : '복습 대상'} · 연습용 점수 ${score}%`));
-    box.append(element('p', '', '공식 시험 점수가 아닙니다. 정답 선택 +1, 오답 선택 −1을 정답 보기 수로 나눈 연습용 계산입니다.'));
     const answer = element('div', 'result-answer');
-    answer.append(element('span', 'answer-label', '정답 보기'));
-    answer.append(element('strong', 'result-answer-en', question.correct.map((index) => `${index + 1}. ${question.options[index]}`).join(' / ')));
+    answer.append(element('span', 'answer-label', '정답'));
+    let correctText = question.answer;
+    if (question.type === 'tf') correctText = question.options[question.correct[0]];
+    if (!question.type) {
+      correctText = question.correct.map((index) => `${index + 1}. ${question.options[index]}`).join(' / ');
+    }
+    answer.append(element('strong', 'result-answer-en', correctText));
     box.append(answer);
     if (question.explanation) box.append(element('p', '', question.explanation));
     const details = element('ol', 'option-explanations');
-    question.options.forEach((option, index) => {
+    if (!question.type) question.options.forEach((option, index) => {
       const right = question.correct.includes(index);
       const selected = record.response.includes(index);
       const item = element('li', right ? 'correct' : 'incorrect');
@@ -189,13 +205,15 @@
       item.append(element('span', '', `${option} — ${question.optionExplanations[index]}`));
       details.append(item);
     });
-    box.append(details);
+    if (details.children.length) box.append(details);
     const source = element('p', 'source-line');
-    source.append(element('span', '', '근거: 2026 총집편 · '));
+    const lecture = sources[question.unit];
+    source.append(element('span', '', `근거: ${lecture?.file || '강의자료'} · `));
     const localFile = !document.baseURI || document.baseURI.startsWith('file:');
-    const link = element(localFile ? 'a' : 'span', 'lecture-page-link', `PDF ${question.page}쪽${localFile ? ' 열기' : ' (로컬 자료)'}`);
+    const sourceLabel = question.page == null ? question.sourceSection : `PDF ${question.page}쪽`;
+    const link = element(localFile ? 'a' : 'span', 'lecture-page-link', sourceLabel);
     if (localFile) {
-      link.href = `../공작발/07_REVIEW(A).pdf#page=${question.page}`;
+      link.href = new URL(question.page == null ? lecture.path : `${lecture.path}#page=${question.page}`, document.baseURI).href;
       link.target = '_blank';
       link.rel = 'noopener';
     }
@@ -204,9 +222,12 @@
     return box;
   }
   function submit(question) {
-    if (displayRecord(question)) return;
-    const response = [...$('question-card').querySelectorAll('input[name="option"]:checked')]
-      .map((input) => Number(input.value)).sort((a, b) => a - b);
+    if (question.id !== state.currentId || displayRecord(question)) return;
+    const card = $('question-card');
+    const response = question.type === 'blank' ? card.querySelector('#answer-input').value.trim()
+      : [...card.querySelectorAll('input[name="option"]:checked')]
+        .map((input) => Number(input.value)).sort((a, b) => a - b);
+    if (question.type && !response.length) return;
     const result = grade(question, response);
     saved[question.id] = { response, ...result, updated: Date.now() };
     write(storageKey, saved);
@@ -228,18 +249,33 @@
     }
     const record = displayRecord(question);
     const meta = element('div', 'question-meta');
-    meta.append(element('span', 'meta-chip', `${question.unit}단원`));
-    meta.append(element('span', 'meta-chip type', question.reportedExample ? '수강생 제보 기반 재구성' : '총집편 기반 예상문제'));
+    meta.append(element('span', 'meta-chip', question.page == null ? 'LaTeX 실습 자료' : `전체 리뷰 PDF ${question.page}쪽`));
+    meta.append(element('span', 'meta-chip type', { tf: 'T/F', blank: '짧은 주관식' }[question.type] || '객관식'));
     meta.append(element('span', 'meta-chip', question.topic));
     card.append(meta);
     card.append(element('h3', 'question-title', question.prompt));
     const area = element('div', 'answer-area');
-    area.append(element('span', 'answer-label', '해당하는 보기를 모두 선택하세요. 정답 개수는 공개하지 않습니다.'));
+    const instruction = question.type === 'blank' ? '짧은 답을 입력하세요.'
+      : question.type === 'tf' ? '참 또는 거짓을 고르세요.'
+        : '해당하는 보기를 모두 선택하세요. 정답 개수는 공개하지 않습니다.';
+    const label = element(question.type === 'blank' ? 'label' : 'span', 'answer-label', instruction);
+    area.append(label);
+    if (question.type === 'blank') {
+      label.htmlFor = 'answer-input';
+      const input = element('input', 'answer-input');
+      input.id = 'answer-input';
+      input.type = 'text';
+      input.autocomplete = 'off';
+      input.spellcheck = false;
+      input.value = record?.response ?? '';
+      input.readOnly = Boolean(record);
+      area.append(input);
+    }
     const options = element('div', 'option-list');
-    question.options.forEach((option, index) => {
+    (question.options || []).forEach((option, index) => {
       const label = element('label', 'option');
       const input = element('input');
-      input.type = 'checkbox';
+      input.type = question.type === 'tf' ? 'radio' : 'checkbox';
       input.name = 'option';
       input.value = String(index);
       input.checked = Boolean(record?.response.includes(index));
@@ -249,7 +285,7 @@
       label.append(element('span', 'option-en', option));
       options.append(label);
     });
-    area.append(options);
+    if (options.children.length) area.append(options);
     const actions = element('div', 'question-actions');
     if (!record) {
       const button = element('button', 'submit-button', '정답 제출');
@@ -258,7 +294,8 @@
       button.setAttribute('aria-keyshortcuts', 'Enter');
       button.addEventListener('click', () => submit(question));
       actions.append(button);
-      actions.append(element('span', 'hint-text', '1~4 보기 전환 · Enter 제출'));
+      const hint = { tf: '1 참 · 2 거짓 · Enter 제출', blank: 'Enter 제출' }[question.type] || '1~4 보기 전환 · Enter 제출';
+      actions.append(element('span', 'hint-text', hint));
     } else {
       const button = element('button', 'outline-button', '이 문제 다시 풀기');
       button.type = 'button';
@@ -267,7 +304,7 @@
     }
     area.append(actions);
     card.append(area);
-    if (record) card.append(renderResult(question, record));
+    if (record) $('question-result').append(renderResult(question, record));
   }
   function render(keepCurrent = false) {
     refreshStats();
@@ -289,7 +326,11 @@
       $(id).disabled = state.retryActive;
     }
     renderList(list);
+    $('question-result').replaceChildren();
     renderQuestion(list[index]);
+    if (keepCurrent && list[index]?.type === 'blank' && !displayRecord(list[index])) {
+      $('question-card').querySelector('#answer-input').focus({ preventScroll: true });
+    }
   }
   function move(step) {
     const list = filteredQuestions();
@@ -303,8 +344,8 @@
     scrollToQuestion();
   }
 
-  for (let unit = 1; unit <= 6; unit++) {
-    const option = element('option', '', `${unit}단원`);
+  for (const unit of [...new Set(questions.map((question) => question.unit))].sort((a, b) => a - b)) {
+    const option = element('option', '', unit === 20 ? 'LaTeX 실습 자료' : `전체 리뷰 PDF ${unit}쪽`);
     option.value = String(unit);
     $('topic-filter').append(option);
   }
@@ -341,15 +382,18 @@
     if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
     const active = document.activeElement;
     if (active?.matches('input[type="search"], textarea, select, [contenteditable="true"]')) return;
+    if (active?.id === 'answer-input' && !active.readOnly && event.key !== 'Enter' &&
+        (active.value.trim() || !['ArrowLeft', 'ArrowRight'].includes(event.key))) return;
     const question = byId.get(state.currentId);
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || /^[ad]$/i.test(event.key)) {
       event.preventDefault();
-      move(event.key === 'ArrowLeft' ? -1 : 1);
+      move(event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a' ? -1 : 1);
     } else if (/^[1-4]$/.test(event.key) && question && !displayRecord(question)) {
       const checkbox = $('question-card').querySelector(`input[name="option"][value="${Number(event.key) - 1}"]`);
       if (checkbox) {
         event.preventDefault();
-        checkbox.checked = !checkbox.checked;
+        if (question.type === 'tf') checkbox.click();
+        else checkbox.checked = !checkbox.checked;
       }
     } else if (event.key === 'Enter' && question && !displayRecord(question)) {
       event.preventDefault();
