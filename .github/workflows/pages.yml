@@ -26,7 +26,6 @@ jobs:
         run: |
           mkdir public
           cp *.html *.css *.js *.svg public/
-          cp KakaoTalk_*.jpg KakaoTalk_*.png public/
           cp -R assets public/
           touch public/.nojekyll
       - uses: actions/upload-pages-artifact@v3
